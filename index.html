@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#07080b">
+  <title>Robô de Ofertas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="fundo" aria-hidden="true"><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grade-bg"></i></div>
+
+  <header class="topo">
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="12" width="36" height="28" rx="10" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="18" cy="26" r="4" fill="currentColor"/><circle cx="30" cy="26" r="4" fill="currentColor"/><path d="M24 4v8M19 34h10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="4" r="2.5" fill="currentColor"/></svg>
+      <div>
+        <h1>Robô de <span>Ofertas</span></h1>
+        <p class="status"><i class="pulso"></i> Pesquisa automática todos os dias</p>
+      </div>
+    </div>
+    <button class="chave" role="switch" aria-checked="true" data-animacoes><span class="trilha" aria-hidden="true"></span>Animações</button>
+    <div class="numeros" aria-live="polite">
+      <div class="num"><b data-conta="fila">0</b><span>na fila</span></div>
+      <div class="num"><b data-conta="aprovados">0</b><span>publicados</span></div>
+    </div>
+  </header>
+
+  <main>
+    <nav class="segmentos" role="tablist" aria-label="Escolha o app"></nav>
+
+    <section class="painel" id="painel" role="tabpanel" aria-live="polite">
+      <div class="passos">
+        <div class="trilho" aria-hidden="true"><i class="enche"></i></div>
+
+        <article class="passo" data-passo="1">
+          <div class="bolinha"><span>1</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h3>Copiar os produtos</h3>
+          <p>Copia a lista e abre o Gerador do Mercado Livre numa aba nova.</p>
+          <button class="btn principal" data-acao="copiar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copiar e abrir o Gerador</span></button>
+        </article>
+
+        <article class="passo" data-passo="2">
+          <div class="bolinha"><span>2</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h3>Colar os links gerados</h3>
+          <p>No Gerador: <b>cole</b>, clique em <b>Gerar</b> e em <b>Copiar todos</b>. Depois volte aqui.</p>
+          <button class="btn secundario" data-acao="colar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5h6M9 11h6M9 15h4"/></svg><span>Colar links</span></button>
+          <label class="campo">
+            <span class="sr">Links gerados</span>
+            <textarea rows="4" placeholder="https://meli.la/..." data-campo></textarea>
+          </label>
+          <p class="contador" data-contador></p>
+        </article>
+
+        <article class="passo" data-passo="3">
+          <div class="bolinha"><span>3</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h3>Enviar ao robô</h3>
+          <p>Abre a confirmação no GitHub. Clique em <b>Create</b> e pronto: o robô confere e publica.</p>
+          <button class="btn principal" data-acao="enviar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg><span>Enviar ao robô</span></button>
+        </article>
+      </div>
+
+      <div class="fila-topo">
+        <h2>Fila de hoje <small data-gerado></small></h2>
+        <p class="legenda">Toque num produto para ver o anúncio.</p>
+      </div>
+      <div class="produtos" data-produtos></div>
+    </section>
+  </main>
+
+  <div class="avisos" aria-live="assertive"></div>
+  <canvas class="festa" aria-hidden="true"></canvas>
+  <footer>Cada link enviado é conferido pelo robô: ele só publica se o link abrir exatamente o produto certo.</footer>
+  <script src="app.js"></script>
+</body>
+</html>

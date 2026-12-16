@@ -1,0 +1,230 @@
+// Robô de Ofertas — mostra a fila de produtos de cada app, copia a lista para o Gerador oficial do
+// Mercado Livre e devolve os links de afiliado ao robô por um aviso no GitHub (a pessoa só confirma:
+// nenhuma senha ou token fica guardado nesta página).
+const REPO = 'rafaelmanfro2121/robo-ofertas';
+const GERADOR = 'https://www.mercadolivre.com.br/afiliados/linkbuilder';
+const LOTE_MAX = 100; // produtos por vez (o aviso do GitHub tem limite de tamanho)
+
+const ICONES = {
+  lumia: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10z"/><path d="M8 12h2l1.2-2.5L13 15l1.2-3H16"/></svg>',
+  trupace: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a4 4 0 0 1 8 0"/><path d="M12 9l1.5-2"/></svg>',
+  pulsar: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>',
+};
+const SEM_PRODUTO = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="27" cy="27" r="15"/><path d="M38 38l14 14"/><path d="M21 27h12M27 21v12" opacity=".5"/></svg>';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const brl = (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const json = (p) => fetch(p + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+// Animações: seguem o "reduzir movimento" do sistema até a pessoa escolher na chave do topo
+// (otimizadores costumam desligar as animações do Windows, e o navegador passa isso adiante).
+let calmo = localStorage.getItem('animacoes') ? localStorage.getItem('animacoes') === 'nao' : matchMedia('(prefers-reduced-motion: reduce)').matches;
+function aplicarAnimacoes() {
+  document.documentElement.classList.toggle('calmo', calmo);
+  const b = document.querySelector('[data-animacoes]'); if (b) b.setAttribute('aria-checked', String(!calmo));
+}
+aplicarAnimacoes();
+
+const estado = { apps: {}, dados: {}, atual: null };
+
+// ── início ───────────────────────────────────────────────────────────────
+async function iniciar() {
+  $('[data-produtos]').innerHTML = '<div class="esqueleto"></div>'.repeat(4);
+  estado.apps = (await json('apps.json')) || {};
+  const ids = Object.keys(estado.apps);
+  await Promise.all(ids.map(async (id) => {
+    const [fila, aprovados] = await Promise.all([json(`fila/${id}.json`), json(`aprovados/${id}.json`)]);
+    estado.dados[id] = { itens: (fila && fila.itens) || [], gerado: fila && fila.gerado, aprovados: aprovados || [] };
+  }));
+  desenharSegmentos(ids);
+  const salvo = localStorage.getItem('segmento');
+  escolher(ids.includes(salvo) ? salvo : ids.find((id) => estado.dados[id].itens.length) || ids[0], true);
+  contar('fila', ids.reduce((a, id) => a + estado.dados[id].itens.length, 0));
+  contar('aprovados', ids.reduce((a, id) => a + estado.dados[id].aprovados.length, 0));
+  ligarBotoes();
+}
+
+function desenharSegmentos(ids) {
+  $('.segmentos').innerHTML = ids.map((id) => {
+    const a = estado.apps[id]; const n = estado.dados[id].itens.length;
+    return `<button class="seg" role="tab" id="aba-${id}" aria-controls="painel" aria-selected="false" data-seg="${id}" style="--c:${esc(a.cor)}">
+      <span class="ico" aria-hidden="true">${ICONES[id] || ICONES.pulsar}</span>
+      <span><span class="nome">${esc(a.nome)}</span><span class="nicho">${esc(a.descricao)}</span></span>
+      <span class="qtd" aria-label="${n} na fila">${n}</span></button>`;
+  }).join('');
+  $$('.seg').forEach((b) => (b.onclick = () => escolher(b.dataset.seg)));
+  // setas do teclado entre as abas
+  $('.segmentos').onkeydown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const i = ids.indexOf(estado.atual); const d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+    const prox = ids[(i + d + ids.length) % ids.length]; escolher(prox); $(`#aba-${prox}`).focus(); e.preventDefault();
+  };
+}
+
+function escolher(id, primeiro) {
+  estado.atual = id; localStorage.setItem('segmento', id);
+  const a = estado.apps[id];
+  document.documentElement.style.setProperty('--cor', a.cor);
+  document.documentElement.style.setProperty('--cor-txt', claro(a.cor) ? '#0b0d10' : '#ffffff');
+  $$('.seg').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.seg === id)));
+  $('#painel').setAttribute('aria-labelledby', `aba-${id}`);
+  if (!primeiro) { const p = $('#painel'); p.classList.remove('troca'); void p.offsetWidth; p.classList.add('troca'); }
+  $('[data-campo]').value = localStorage.getItem('colado-' + id) || '';
+  desenharFila();
+  atualizarPassos();
+}
+
+// cor de texto legível sobre a cor do app (contraste)
+function claro(hex) {
+  const n = parseInt(hex.slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+}
+
+function desenharFila() {
+  const d = estado.dados[estado.atual];
+  $('[data-gerado]').textContent = d.gerado ? `· pesquisa de ${d.gerado.split('-').reverse().join('/')}` : '';
+  const lote = d.itens.slice(0, LOTE_MAX);
+  $('[data-acao="copiar"] span').textContent = lote.length ? `Copiar ${lote.length} e abrir o Gerador` : 'Fila vazia';
+  $('[data-acao="copiar"]').disabled = !lote.length;
+  $('[data-produtos]').innerHTML = d.itens.length
+    ? d.itens.map((p, i) => cartao(p, i)).join('')
+    : `<div class="vazio">${SEM_PRODUTO}<b>Nada na fila agora</b>O robô pesquisa todos os dias e coloca aqui os produtos que valem a pena.<br>${d.aprovados.length} produto(s) já publicados neste app.</div>`;
+}
+
+function cartao(p, i) {
+  const desc = p.precoDe && p.preco ? Math.round((1 - p.preco / p.precoDe) * 100) : 0;
+  return `<a class="produto" href="${esc(p.url)}" target="_blank" rel="noopener" style="--i:${Math.min(i, 20)}">
+    <div class="foto">${p.imagem ? `<img src="${esc(p.imagem)}" alt="" loading="lazy">` : '<span class="sem">sem foto</span>'}</div>
+    ${desc >= 5 ? `<span class="selo">-${desc}%</span>` : ''}
+    ${p.nota != null ? `<span class="nota" style="--n:${Number(p.nota) || 0}" title="Nota do robô"><span>${esc(p.nota)}</span></span>` : ''}
+    <div class="tit">${esc(p.titulo)}</div>
+    ${p.preco ? `<div class="preco">${brl(p.preco)}${desc > 0 ? `<s>${brl(p.precoDe)}</s>` : ''}</div>` : ''}
+    ${p.motivo ? `<div class="motivo">${esc(p.motivo)}</div>` : ''}
+  </a>`;
+}
+
+// ── os 3 passos ──────────────────────────────────────────────────────────
+function lote() { return JSON.parse(localStorage.getItem('lote-' + estado.atual) || '[]'); }
+function linksColados() { return $('[data-campo]').value.match(/https:\/\/meli\.la\/[A-Za-z0-9]+/g) || []; }
+
+function atualizarPassos() {
+  const copiou = lote().length > 0;
+  const links = linksColados(); const certo = copiou && links.length === lote().length;
+  const cont = $('[data-contador]');
+  if (!links.length) { cont.textContent = ''; cont.className = 'contador'; }
+  else if (!copiou) { cont.textContent = 'Primeiro faça o passo 1.'; cont.className = 'contador erro'; }
+  else if (certo) { cont.textContent = `${links.length} de ${lote().length} links prontos ✓`; cont.className = 'contador ok'; }
+  else { cont.textContent = `${links.length} de ${lote().length} links: gere o lote inteiro de novo`; cont.className = 'contador erro'; }
+  const etapa = !copiou ? 1 : !certo ? 2 : 3;
+  $$('.passo').forEach((p) => {
+    const n = Number(p.dataset.passo);
+    p.classList.toggle('atual', n === etapa); p.classList.toggle('feito', n < etapa);
+  });
+  $('.trilho .enche').style.transform = `scaleX(${(etapa - 1) / 2})`;
+  const enviar = $('[data-acao="enviar"]'); enviar.disabled = !certo; enviar.classList.toggle('brilha', certo);
+  $('[data-acao="copiar"]').classList.toggle('brilha', etapa === 1 && !$('[data-acao="copiar"]').disabled);
+}
+
+function ligarBotoes() {
+  $('[data-animacoes]').onclick = () => {
+    calmo = !calmo; localStorage.setItem('animacoes', calmo ? 'nao' : 'sim'); aplicarAnimacoes();
+    aviso(calmo ? 'Animações desligadas.' : 'Animações ligadas!', 'ok', 2500);
+    if (!calmo) { desenharFila(); festa(); }
+  };
+  $$('.btn').forEach((b) => b.addEventListener('pointerdown', onda));
+  $('[data-campo]').addEventListener('input', () => { localStorage.setItem('colado-' + estado.atual, $('[data-campo]').value); atualizarPassos(); });
+
+  $('[data-acao="copiar"]').onclick = async () => {
+    const itens = estado.dados[estado.atual].itens.slice(0, LOTE_MAX);
+    // guarda a ordem exata copiada: o Gerador devolve os links nessa mesma ordem
+    localStorage.setItem('lote-' + estado.atual, JSON.stringify(itens.map((i) => i.mlb)));
+    $('[data-campo]').value = ''; localStorage.removeItem('colado-' + estado.atual);
+    const texto = itens.map((i) => i.url).join('\n');
+    const copiou = await copiar(texto);
+    window.open(GERADOR, '_blank', 'noopener');
+    if (copiou) aviso(`${itens.length} produto(s) copiados. No Gerador: cole (Ctrl+V), clique em Gerar e em Copiar todos.`, 'ok');
+    else aviso('O navegador bloqueou a cópia automática. Clique de novo em "Copiar e abrir o Gerador".', 'erro');
+    atualizarPassos();
+  };
+
+  $('[data-acao="colar"]').onclick = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      $('[data-campo]').value = t; localStorage.setItem('colado-' + estado.atual, t);
+      if (!(t.match(/meli\.la\//g) || []).length) aviso('Não achei links meli.la no que foi copiado. No Gerador, clique em "Copiar todos".', 'erro');
+    } catch { $('[data-campo]').focus(); aviso('Cole os links no campo abaixo (Ctrl+V).', ''); }
+    atualizarPassos();
+    if ($('[data-contador]').classList.contains('erro')) { const p = $('.passo[data-passo="2"]'); p.classList.remove('treme'); void p.offsetWidth; p.classList.add('treme'); }
+  };
+
+  $('[data-acao="enviar"]').onclick = () => {
+    const ordem = lote(); const links = linksColados();
+    if (!ordem.length || links.length !== ordem.length) return atualizarPassos();
+    const corpo = ['<!-- robo-ofertas -->', `segmento: ${estado.atual}`, ...ordem.map((mlb, i) => `${mlb} ${links[i]}`)].join('\n');
+    const app = estado.apps[estado.atual];
+    window.open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent('links: ' + app.nome)}&body=${encodeURIComponent(corpo)}`, '_blank', 'noopener');
+    festa();
+    aviso(`Pronto! Na aba do GitHub, clique em "Create". O robô confere os ${links.length} links e publica no ${app.nome} em poucos minutos.`, 'ok', 9000);
+    localStorage.removeItem('lote-' + estado.atual); localStorage.removeItem('colado-' + estado.atual);
+    $('[data-campo]').value = '';
+    setTimeout(atualizarPassos, 400);
+  };
+}
+
+// copia para a área de transferência; se o navegador não deixar, usa o jeito antigo
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch {}
+  const t = document.createElement('textarea'); t.value = texto; t.setAttribute('readonly', '');
+  t.style.cssText = 'position:fixed;opacity:0;pointer-events:none'; document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  t.remove(); return ok;
+}
+
+// ── animações e avisos ───────────────────────────────────────────────────
+function onda(e) {
+  if (calmo || e.currentTarget.disabled) return;
+  const b = e.currentTarget; const r = b.getBoundingClientRect(); const s = Math.max(r.width, r.height);
+  const o = document.createElement('i'); o.className = 'onda';
+  o.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+  b.appendChild(o); setTimeout(() => o.remove(), 600);
+}
+
+function contar(qual, alvo) {
+  const el = $(`[data-conta="${qual}"]`);
+  if (calmo) { el.textContent = alvo; return; }
+  const t0 = performance.now(); const dur = 900;
+  const passo = (t) => { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(alvo * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
+
+function aviso(texto, tipo = '', ms = 5500) {
+  const el = document.createElement('div'); el.className = 'aviso ' + tipo; el.setAttribute('role', 'status');
+  el.innerHTML = `<i aria-hidden="true"></i><span>${esc(texto)}</span>`;
+  $('.avisos').appendChild(el);
+  setTimeout(() => { el.classList.add('sai'); setTimeout(() => el.remove(), 220); }, ms);
+}
+
+function festa() {
+  if (calmo) return;
+  const c = $('.festa'); const ctx = c.getContext('2d'); const dpr = devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+  const cor = getComputedStyle(document.documentElement).getPropertyValue('--cor').trim() || '#d4ff3a';
+  const cores = [cor, '#ffffff', '#34d399', '#7c5cff', '#fbbf24'];
+  const pec = Array.from({ length: 140 }, () => ({
+    x: innerWidth / 2, y: innerHeight * 0.55, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 5,
+    r: Math.random() * 6 + 3, cor: cores[(Math.random() * cores.length) | 0], g: Math.random() * 6.28, vg: (Math.random() - 0.5) * 0.3,
+  }));
+  const t0 = performance.now();
+  const quadro = (t) => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of pec) {
+      p.vy += 0.42; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.g += p.vg;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.g); ctx.fillStyle = p.cor; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore();
+    }
+    if (t - t0 < 2400) requestAnimationFrame(quadro); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  requestAnimationFrame(quadro);
+}
+
+iniciar();

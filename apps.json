@@ -1,0 +1,20 @@
+{
+  "lumia": {
+    "nome": "Lumia",
+    "descricao": "Fisioterapia, estética e reabilitação",
+    "repo": "rafaelmanfro2121/rehab-evo-suite",
+    "cor": "#7c5cff"
+  },
+  "trupace": {
+    "nome": "Trupace",
+    "descricao": "Emagrecimento, nutrição e treino",
+    "repo": "rafaelmanfro2121/trupace",
+    "cor": "#22c55e"
+  },
+  "pulsar": {
+    "nome": "Pulsar",
+    "descricao": "PC gamer: peças e periféricos",
+    "repo": "rafaelmanfro2121/pulsar",
+    "cor": "#d4ff3a"
+  }
+}

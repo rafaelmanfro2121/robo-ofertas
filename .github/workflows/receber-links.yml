@@ -1,0 +1,57 @@
+name: Receber links de afiliado
+
+# Disparado pelo aviso que a página do robô abre ("links: <app>").
+# Só aceita avisos do dono do repositório.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: receber-links
+  cancel-in-progress: false
+
+jobs:
+  receber:
+    if: startsWith(github.event.issue.title, 'links:') && github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Conferir cada link e aprovar
+        id: conferir
+        env:
+          CORPO: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$CORPO" > aviso.txt
+          node scripts/receber-links.mjs aviso.txt || echo "falhou=sim" >> "$GITHUB_OUTPUT"
+
+      - name: Salvar
+        env:
+          TITULO: ${{ github.event.issue.title }}
+        run: |
+          rm -f aviso.txt
+          if git diff --quiet -- aprovados fila; then echo "Nada mudou."; exit 0; fi
+          git config user.name "robo-ofertas"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aprovados fila
+          git commit -m "Links aprovados: $TITULO"
+          git pull --rebase
+          git push
+
+      - name: Responder no aviso
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f relatorio.md ] || echo "❌ O robô não conseguiu ler este aviso. Envie de novo pela página." > relatorio.md
+          gh issue comment ${{ github.event.issue.number }} --repo "${{ github.repository }}" --body-file relatorio.md
+          gh issue close ${{ github.event.issue.number }} --repo "${{ github.repository }}"
