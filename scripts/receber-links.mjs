@@ -1,6 +1,11 @@
-// Recebe os links de afiliado enviados pela página (um aviso no GitHub com "MLB... https://meli.la/...")
-// e, para cada um, CONFERE se o meli.la abre exatamente aquele produto antes de aprovar.
-// Aprovado: sai da fila do segmento e entra em aprovados/<segmento>.json (de onde o robô de cada app publica).
+// Recebe os links de afiliado gerados no Gerador oficial do Mercado Livre e enviados pela página
+// (um aviso no GitHub com "segmento: <app>" e os códigos curtos dos meli.la, em qualquer ordem).
+//
+// Para cada código, o robô ABRE o meli.la e lê o PRIMEIRO cartão da página: é o produto do link
+// (os cartões de baixo são outras recomendações do perfil e podem ser qualquer coisa). Com isso ele
+// descobre sozinho qual produto é, confere que está na fila daquele app e só então aprova.
+// Aprovado: sai da fila e entra em aprovados/<app>.json, de onde o robô de cada app publica.
+//
 // Uso: node scripts/receber-links.mjs <arquivo-com-o-texto-do-aviso>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,62 +16,97 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const lerJson = (p, padrao) => { try { return JSON.parse(fs.readFileSync(path.join(RAIZ, p), 'utf8')); } catch { return padrao; } };
 const gravarJson = (p, v) => fs.writeFileSync(path.join(RAIZ, p), JSON.stringify(v, null, 2) + '\n');
+const relatorio = [];
+const fim = (codigo) => { fs.writeFileSync(path.join(RAIZ, 'relatorio.md'), relatorio.join('\n') + '\n'); process.exit(codigo); };
 
 const texto = fs.readFileSync(process.argv[2], 'utf8');
 const apps = lerJson('apps.json', {});
 const segmento = (/segmento:\s*([a-z0-9-]+)/i.exec(texto) || [])[1];
-const pares = [...texto.matchAll(/(MLB\d+)\s+(https:\/\/meli\.la\/[A-Za-z0-9]+)/g)].map((m) => ({ mlb: m[1], link: m[2] }));
+// aceita "https://meli.la/AbC12" e também só o código depois de "codigos:"
+const codigos = [...new Set([
+  ...[...texto.matchAll(/meli\.la\/([A-Za-z0-9]+)/g)].map((m) => m[1]),
+  ...((/codigos:\s*([\s\S]*)/i.exec(texto) || [])[1] || '').split(/[\s,]+/).filter((c) => /^[A-Za-z0-9]{5,12}$/.test(c)),
+])];
 
-const relatorio = [];
-const sair = (msg, codigo = 0) => { relatorio.push(msg); fs.writeFileSync(path.join(RAIZ, 'relatorio.md'), relatorio.join('\n') + '\n'); process.exit(codigo); };
+if (!segmento || !apps[segmento]) { relatorio.push(`❌ Segmento desconhecido: \`${segmento || '(nenhum)'}\`. Envie pela página do robô.`); fim(1); }
+if (!codigos.length) { relatorio.push('❌ Não achei nenhum link meli.la no aviso.'); fim(1); }
 
-if (!segmento || !apps[segmento]) sair(`❌ Segmento desconhecido: \`${segmento || '(nenhum)'}\`. Use a página do robô para enviar.`, 1);
-if (!pares.length) sair('❌ Não achei nenhum par "MLB… https://meli.la/…" no aviso.', 1);
+const decod = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").trim();
+function precoDe(bloco) {
+  // só o primeiro bloco de preço: para antes do próximo (senão os centavos de um vão para o outro)
+  const corte = bloco.slice(40).search(/andes-money-amount (?!__)|poly-price__disc|installments/);
+  if (corte >= 0) bloco = bloco.slice(0, corte + 40);
+  const fr = /money-amount-fraction="true">([\d.]+)</.exec(bloco);
+  if (!fr) return null;
+  const ce = /money-amount-cents="true">(\d{1,2})</.exec(bloco);
+  return Number(fr[1].replace(/\./g, '')) + (ce ? Number(ce[1]) / 100 : 0);
+}
 
-// abre o meli.la e confere se o código do produto aparece na página (o cartão do produto recomendado)
-async function confere(link, mlb) {
+// abre o meli.la e lê o primeiro cartão: códigos MLB, título, preço, preço riscado, foto e endereço do anúncio
+export async function lerLink(codigo) {
   for (let t = 0; t < 3; t++) {
     try {
-      const r = await fetch(link, { headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR' }, redirect: 'follow' });
+      const r = await fetch(`https://meli.la/${codigo}`, { headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR' }, redirect: 'follow' });
       if (r.ok) {
         const html = await r.text();
-        if (/perfil ainda est[aá] vazio/i.test(html)) return { ok: false, porque: 'o link abre o perfil vazio' };
-        // Só vale o PRIMEIRO cartão: é o produto do link. Os cartões de baixo são outras recomendações
-        // do perfil e podem conter qualquer produto (comparar a página inteira aprovava link trocado).
+        if (/perfil ainda est[aá] vazio/i.test(html)) return { erro: 'o link abre o perfil vazio' };
         const i = html.indexOf('poly-component__title');
         if (i >= 0) {
-          const cartao = html.slice(Math.max(0, i - 3000), i + 400);
-          return cartao.includes(mlb) ? { ok: true } : { ok: false, porque: 'o link abre outro produto' };
+          const antes = html.slice(Math.max(0, i - 3000), i);
+          const depois = html.slice(i, i + 2500);
+          const fimCartao = depois.indexOf('Ir para produto');
+          const cartao = antes + (fimCartao > 0 ? depois.slice(0, fimCartao) : depois);
+          const atual = cartao.indexOf('poly-price__current');
+          const riscado = cartao.indexOf('andes-money-amount--previous');
+          const img = [...html.slice(Math.max(0, i - 5000), i).matchAll(/<img[^>]*class="[^"]*poly-component__picture[^"]*"[^>]*>/g)].pop();
+          return {
+            ids: [...new Set(cartao.match(/MLB\d{6,}/g) || [])],
+            titulo: decod((/poly-component__title[^>]*>([^<]+)/.exec(html.slice(i - 200)) || [])[1] || ''),
+            preco: atual >= 0 ? precoDe(cartao.slice(atual, atual + 1200)) : null,
+            precoDe: riscado >= 0 ? precoDe(cartao.slice(riscado, riscado + 1500)) : null,
+            imagem: img ? ((/src="(https:\/\/http2\.mlstatic\.com\/[^"]+)"/.exec(img[0]) || [])[1] || null) : null,
+            url: ((/href="(https:\/\/www\.mercadolivre\.com\.br\/[^"?]+)/.exec(cartao) || [])[1]) || null,
+          };
         }
       }
     } catch {}
     await espera(4000 + t * 4000);
   }
-  return { ok: false, porque: 'o Mercado Livre não respondeu (tente de novo mais tarde)' };
+  return { erro: 'o Mercado Livre não respondeu (tente de novo mais tarde)' };
 }
 
 const fila = lerJson(`fila/${segmento}.json`, { gerado: null, itens: [] });
 const aprovados = lerJson(`aprovados/${segmento}.json`, []);
-const jaTem = new Set(aprovados.map((a) => a.mlb));
 const nome = apps[segmento].nome;
-let ok = 0; const falhas = [];
+const ok = []; const falhas = [];
 
-for (const { mlb, link } of pares) {
-  const item = fila.itens.find((i) => i.mlb === mlb);
-  if (jaTem.has(mlb)) { falhas.push(`- ${mlb}: já estava aprovado`); continue; }
-  const c = await confere(link, mlb);
-  if (!c.ok) { falhas.push(`- ${mlb} (${link}): ${c.porque}`); continue; }
-  aprovados.push({ ...(item || { mlb }), link, aprovadoEm: new Date().toISOString().slice(0, 10) });
-  jaTem.add(mlb);
-  fila.itens = fila.itens.filter((i) => i.mlb !== mlb);
-  ok++;
-  await espera(800);
+for (const codigo of codigos) {
+  const link = `https://meli.la/${codigo}`;
+  if (aprovados.some((a) => a.link === link)) { falhas.push(`- ${link}: já estava aprovado`); continue; }
+  const c = await lerLink(codigo);
+  if (c.erro) { falhas.push(`- ${link}: ${c.erro}`); continue; }
+  const item = fila.itens.find((i) => c.ids.includes(i.mlb) || (i.itemId && c.ids.includes(i.itemId)));
+  if (!item) { falhas.push(`- ${link}: abre "${c.titulo.slice(0, 60)}", que não está na fila do ${nome}`); continue; }
+  if (aprovados.some((a) => a.mlb === item.mlb)) { falhas.push(`- ${link}: "${item.titulo.slice(0, 60)}" já estava aprovado`); continue; }
+  aprovados.push({
+    ...item,
+    titulo: item.titulo || c.titulo,
+    preco: c.preco ?? item.preco ?? null,
+    precoDe: c.precoDe && c.preco && c.precoDe > c.preco ? c.precoDe : undefined,
+    imagem: item.imagem || c.imagem,
+    link,
+    aprovadoEm: new Date().toISOString().slice(0, 10),
+  });
+  fila.itens = fila.itens.filter((i) => i.mlb !== item.mlb);
+  ok.push(item.titulo || c.titulo);
+  await espera(600);
 }
 
 gravarJson(`aprovados/${segmento}.json`, aprovados);
 gravarJson(`fila/${segmento}.json`, fila);
-relatorio.push(`## ${ok ? '✅' : '⚠️'} ${nome}: ${ok} de ${pares.length} link(s) conferido(s) e aprovado(s)`);
-relatorio.push('');
-relatorio.push(ok ? `Os aprovados abriram exatamente o produto certo e entram no ${nome} na próxima rodada do robô de preços.` : 'Nenhum link foi aprovado.');
-if (falhas.length) relatorio.push('', '**Não aprovados:**', ...falhas);
-sair(relatorio.join('\n').length ? '' : '', falhas.length && !ok ? 1 : 0);
+relatorio.push(`## ${ok.length ? '✅' : '⚠️'} ${nome}: ${ok.length} de ${codigos.length} link(s) conferido(s) e aprovado(s)`, '');
+relatorio.push(ok.length
+  ? `Cada aprovado abriu exatamente um produto da fila. Eles entram no ${nome} na próxima rodada do robô do app.`
+  : 'Nenhum link foi aprovado.');
+if (falhas.length) relatorio.push('', `**Não aprovados (${falhas.length}):**`, ...falhas.slice(0, 60), falhas.length > 60 ? `- … e mais ${falhas.length - 60}` : '');
+fim(ok.length || !falhas.length ? 0 : 1);
