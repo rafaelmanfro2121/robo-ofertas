@@ -1,0 +1,44 @@
+name: Pesquisar produtos
+
+# Todo dia às 7h13 de Brasília (10h13 UTC), e também pelo botão "Run workflow".
+on:
+  schedule:
+    - cron: '13 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pesquisar
+  cancel-in-progress: false
+
+jobs:
+  pesquisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Testes do motor
+        run: node testes/pesquisar.test.mjs
+
+      - name: Pesquisar no Mercado Livre
+        env:
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+        run: node scripts/pesquisar.mjs || echo "::warning::A pesquisa não conseguiu entrar no Mercado Livre (veja status.json)"
+
+      - name: Salvar
+        run: |
+          if git diff --quiet -- fila status.json; then echo "Nada mudou."; exit 0; fi
+          git config user.name "robo-ofertas"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fila status.json
+          git commit -m "Pesquisa diária: fila atualizada"
+          git pull --rebase
+          git push

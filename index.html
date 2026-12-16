@@ -22,6 +22,7 @@
         <p class="status"><i class="pulso"></i> Pesquisa automática todos os dias</p>
       </div>
     </div>
+    <button class="conexao" data-conexao aria-haspopup="dialog"><i class="luz"></i><span data-conexao-txt>Mercado Livre…</span></button>
     <button class="chave" role="switch" aria-checked="true" data-animacoes><span class="trilha" aria-hidden="true"></span>Animações</button>
     <div class="numeros" aria-live="polite">
       <div class="num"><b data-conta="fila">0</b><span>na fila</span></div>
@@ -70,6 +71,36 @@
       <div class="produtos" data-produtos></div>
     </section>
   </main>
+
+  <dialog class="modal" data-modal aria-labelledby="titulo-conexao">
+    <div class="modal-topo">
+      <h2 id="titulo-conexao">Conexão com o Mercado Livre</h2>
+      <button class="fechar" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <p class="estado-ml" data-estado-ml></p>
+    <p class="sub-modal">É isso que liga a pesquisa automática. As chaves ficam no cofre do GitHub (criptografado): nem esta página nem ninguém consegue ler depois.</p>
+    <ol class="lista-passos">
+      <li>
+        <b>Pegue as chaves no Mercado Livre</b>
+        <span>Na sua aplicação <i>Robo Ofertas RM2121</i> (precisa estar aprovada, na aba "Produção"), copie o <b>Client ID</b> e a <b>Secret Key</b>.</span>
+        <a class="btn secundario" href="https://developers.mercadolivre.com.br/devcenter" target="_blank" rel="noopener">Abrir minhas aplicações</a>
+      </li>
+      <li>
+        <b>Guarde no cofre do GitHub</b>
+        <span>Abra o cofre e crie <b>dois</b> segredos. Em <b>Name</b> cole o nome abaixo; em <b>Secret</b> cole a chave; clique em <b>Add secret</b>.</span>
+        <div class="nomes">
+          <button class="btn secundario" data-copiar-nome="ML_CLIENT_ID">Copiar nome: ML_CLIENT_ID</button><small>→ cole o Client ID</small>
+          <button class="btn secundario" data-copiar-nome="ML_CLIENT_SECRET">Copiar nome: ML_CLIENT_SECRET</button><small>→ cole a Secret Key</small>
+        </div>
+        <a class="btn secundario" href="https://github.com/rafaelmanfro2121/robo-ofertas/settings/secrets/actions/new" target="_blank" rel="noopener">Abrir o cofre do GitHub</a>
+      </li>
+      <li>
+        <b>Teste agora</b>
+        <span>Na página que abrir, clique em <b>Run workflow</b> e depois no botão verde <b>Run workflow</b>. Em uns 10 minutos a luz aqui em cima fica verde e a fila enche.</span>
+        <a class="btn principal" href="https://github.com/rafaelmanfro2121/robo-ofertas/actions/workflows/pesquisar.yml" target="_blank" rel="noopener">Rodar a pesquisa</a>
+      </li>
+    </ol>
+  </dialog>
 
   <div class="avisos" aria-live="assertive"></div>
   <canvas class="festa" aria-hidden="true"></canvas>

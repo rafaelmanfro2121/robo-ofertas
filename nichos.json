@@ -1,0 +1,510 @@
+{
+  "_como_funciona": "Para cada app: o que o robô pesquisa todo dia no Mercado Livre e em qual categoria do app cada busca entra. 'proibidas' barra produtos com essas palavras no título. 'maxFila' é quantos candidatos ficam esperando o link.",
+  "lumia": {
+    "maxFila": 400,
+    "proibidas": [
+      "usado",
+      "recondicionado",
+      "replica",
+      "réplica",
+      "peças de reposição",
+      "refil",
+      "capa para",
+      "adesivo",
+      "manual",
+      "cabo de força"
+    ],
+    "buscas": [
+      {
+        "termo": "aparelho tens fes eletroestimulador",
+        "categoria": "eletroterapia",
+        "categoriaML": "MLB278154",
+        "nomeCategoriaML": "Eletroestimuladores"
+      },
+      {
+        "termo": "ultrassom fisioterapia 1 3 mhz",
+        "categoria": "eletroterapia",
+        "categoriaML": "MLB418876",
+        "nomeCategoriaML": "Aparelhos de Ultracavitação"
+      },
+      {
+        "termo": "goniometro fisioterapia",
+        "categoria": "avaliacao",
+        "categoriaML": "MLB432110",
+        "nomeCategoriaML": "Goniometros"
+      },
+      {
+        "termo": "dinamometro de mao",
+        "categoria": "avaliacao",
+        "categoriaML": "MLB260680",
+        "nomeCategoriaML": "Dinamômetros"
+      },
+      {
+        "termo": "plicometro adipometro",
+        "categoria": "avaliacao",
+        "categoriaML": "MLB123108",
+        "nomeCategoriaML": "Adipômetros Analógicos"
+      },
+      {
+        "termo": "faixa elastica fisioterapia",
+        "categoria": "elasticos",
+        "categoriaML": "MLB123100",
+        "nomeCategoriaML": "Extensores e Elásticos"
+      },
+      {
+        "termo": "mini band elastico",
+        "categoria": "elasticos",
+        "categoriaML": "MLB271735",
+        "nomeCategoriaML": "Elásticos"
+      },
+      {
+        "termo": "rolo liberacao miofascial",
+        "categoria": "miofascial",
+        "categoriaML": "MLB425079",
+        "nomeCategoriaML": "Manuais"
+      },
+      {
+        "termo": "bola liberacao miofascial",
+        "categoria": "miofascial",
+        "categoriaML": "MLB425079",
+        "nomeCategoriaML": "Manuais"
+      },
+      {
+        "termo": "bola suica pilates",
+        "categoria": "pilates",
+        "categoriaML": "MLB123037",
+        "nomeCategoriaML": "Bolas"
+      },
+      {
+        "termo": "anel tonificador pilates",
+        "categoria": "pilates",
+        "categoriaML": "MLB272196",
+        "nomeCategoriaML": "Bambolês"
+      },
+      {
+        "termo": "andador ortopedico",
+        "categoria": "mobilidade",
+        "categoriaML": "MLB270129",
+        "nomeCategoriaML": "Andadores"
+      },
+      {
+        "termo": "muleta axilar",
+        "categoria": "mobilidade",
+        "categoriaML": "MLB264182",
+        "nomeCategoriaML": "Muletas"
+      },
+      {
+        "termo": "maca portatil dobravel",
+        "categoria": "macas",
+        "categoriaML": "MLB169597",
+        "nomeCategoriaML": "Mesas Profissionais"
+      },
+      {
+        "termo": "maca estetica",
+        "categoria": "macas",
+        "categoriaML": "MLB169597",
+        "nomeCategoriaML": "Mesas Profissionais"
+      },
+      {
+        "termo": "kinesio tape bandagem",
+        "categoria": "bandagens",
+        "categoriaML": "MLB418412",
+        "nomeCategoriaML": "Fitas Cinesiológicas"
+      },
+      {
+        "termo": "incentivador respiratorio",
+        "categoria": "respiratoria",
+        "categoriaML": "MLB435065",
+        "nomeCategoriaML": "Outros"
+      },
+      {
+        "termo": "bolsa termica gel quente frio",
+        "categoria": "termoterapia",
+        "categoriaML": "MLB432586",
+        "nomeCategoriaML": "Bolsas de Gel"
+      },
+      {
+        "termo": "kit ventosaterapia",
+        "categoria": "ventosas",
+        "categoriaML": "MLB271188",
+        "nomeCategoriaML": "Copos Ventosa"
+      },
+      {
+        "termo": "laser terapeutico fisioterapia",
+        "categoria": "laser",
+        "categoriaML": "MLB277970",
+        "nomeCategoriaML": "Outros"
+      },
+      {
+        "termo": "disco de equilibrio proprioceptivo",
+        "categoria": "funcional",
+        "categoriaML": "MLB123031",
+        "nomeCategoriaML": "Pranchas De Equilíbrio"
+      },
+      {
+        "termo": "prancha de equilibrio",
+        "categoria": "funcional",
+        "categoriaML": "MLB198247",
+        "nomeCategoriaML": "Outros"
+      },
+      {
+        "termo": "bicicleta ergometrica",
+        "categoria": "cardio",
+        "categoriaML": "MLB3095",
+        "nomeCategoriaML": "Bicicletas Ergométricas"
+      },
+      {
+        "termo": "esteira eletrica para corrida",
+        "categoria": "cardio",
+        "categoriaML": "MLB3096",
+        "nomeCategoriaML": "Esteira Ergometrica"
+      },
+      {
+        "termo": "dermapen",
+        "categoria": "estetica",
+        "categoriaML": "MLB455803",
+        "nomeCategoriaML": "Outros"
+      },
+      {
+        "termo": "aparelho alta frequencia estetica",
+        "categoria": "estetica",
+        "categoriaML": "MLB455803",
+        "nomeCategoriaML": "Outros"
+      },
+      {
+        "termo": "vaporizador facial ozonio",
+        "categoria": "vapor",
+        "categoriaML": "MLB213890",
+        "nomeCategoriaML": "Elétricos"
+      },
+      {
+        "termo": "massageador eletrico shiatsu",
+        "categoria": "massageadores",
+        "categoriaML": "MLB180327",
+        "nomeCategoriaML": "Elétricos"
+      },
+      {
+        "termo": "pistola de massagem",
+        "categoria": "massageadores",
+        "categoriaML": "MLB180327",
+        "nomeCategoriaML": "Elétricos"
+      },
+      {
+        "termo": "mocho giratorio com rodizio",
+        "categoria": "mobiliario",
+        "categoriaML": "MLB277445",
+        "nomeCategoriaML": "Bancos"
+      },
+      {
+        "termo": "lencol descartavel maca",
+        "categoria": "descartaveis",
+        "categoriaML": "MLB435260",
+        "nomeCategoriaML": "Outros"
+      },
+      {
+        "termo": "luva de procedimento",
+        "categoria": "descartaveis",
+        "categoriaML": "MLB264198",
+        "nomeCategoriaML": "Luvas de Procedimentos"
+      }
+    ]
+  },
+  "trupace": {
+    "maxFila": 400,
+    "proibidas": [
+      "usado",
+      "recondicionado",
+      "emagrece rapido",
+      "emagrecedor",
+      "termogenico",
+      "sibutramina",
+      "remedio",
+      "remédio",
+      "anabolizante",
+      "replica",
+      "réplica"
+    ],
+    "buscas": [
+      {
+        "termo": "balanca bioimpedancia",
+        "categoria": "Balanças",
+        "categoriaML": "MLB11617",
+        "nomeCategoriaML": "Balanças"
+      },
+      {
+        "termo": "balanca de cozinha digital",
+        "categoria": "Balanças",
+        "categoriaML": "MLB30220",
+        "nomeCategoriaML": "Balanças de Cozinha"
+      },
+      {
+        "termo": "whey protein",
+        "categoria": "Suplementos",
+        "categoriaML": "MLB264201",
+        "nomeCategoriaML": "Suplementos Alimentares"
+      },
+      {
+        "termo": "creatina monohidratada",
+        "categoria": "Suplementos",
+        "categoriaML": "MLB264201",
+        "nomeCategoriaML": "Suplementos Alimentares"
+      },
+      {
+        "termo": "colageno hidrolisado",
+        "categoria": "Suplementos",
+        "categoriaML": "MLB264201",
+        "nomeCategoriaML": "Suplementos Alimentares"
+      },
+      {
+        "termo": "omega 3",
+        "categoria": "Suplementos",
+        "categoriaML": "MLB264201",
+        "nomeCategoriaML": "Suplementos Alimentares"
+      },
+      {
+        "termo": "multivitaminico",
+        "categoria": "Suplementos",
+        "categoriaML": "MLB264201",
+        "nomeCategoriaML": "Suplementos Alimentares"
+      },
+      {
+        "termo": "pasta de amendoim integral",
+        "categoria": "Alimentação",
+        "categoriaML": "MLB272154",
+        "nomeCategoriaML": "Cremes de Amendoim"
+      },
+      {
+        "termo": "coqueteleira",
+        "categoria": "Acessórios",
+        "categoriaML": "MLB252344",
+        "nomeCategoriaML": "Coqueteleiras"
+      },
+      {
+        "termo": "garrafa de agua academia",
+        "categoria": "Acessórios",
+        "categoriaML": "MLB123032",
+        "nomeCategoriaML": "Garrafinhas Esportivas"
+      },
+      {
+        "termo": "pote marmita vidro hermetico",
+        "categoria": "Cozinha saudável",
+        "categoriaML": "MLB244658",
+        "nomeCategoriaML": "Potes para Alimentos"
+      },
+      {
+        "termo": "air fryer",
+        "categoria": "Cozinha saudável",
+        "categoriaML": "MLB456045",
+        "nomeCategoriaML": "De Ar"
+      },
+      {
+        "termo": "mini liquidificador portatil",
+        "categoria": "Cozinha saudável",
+        "categoriaML": "MLB73055",
+        "nomeCategoriaML": "Liquidificadores"
+      },
+      {
+        "termo": "halteres kit",
+        "categoria": "Treino em casa",
+        "categoriaML": "MLB67501",
+        "nomeCategoriaML": "Halteres"
+      },
+      {
+        "termo": "kettlebell",
+        "categoria": "Treino em casa",
+        "categoriaML": "MLB999193",
+        "nomeCategoriaML": "Kettlebells"
+      },
+      {
+        "termo": "faixa elastica exercicio",
+        "categoria": "Treino em casa",
+        "categoriaML": "MLB123100",
+        "nomeCategoriaML": "Extensores e Elásticos"
+      },
+      {
+        "termo": "tapete de yoga",
+        "categoria": "Treino em casa",
+        "categoriaML": "MLB438945",
+        "nomeCategoriaML": "Tapetes e Colchonetes"
+      },
+      {
+        "termo": "corda de pular",
+        "categoria": "Treino em casa",
+        "categoriaML": "MLB123030",
+        "nomeCategoriaML": "Cordas de Pular"
+      },
+      {
+        "termo": "bicicleta ergometrica",
+        "categoria": "Treino em casa",
+        "categoriaML": "MLB3095",
+        "nomeCategoriaML": "Bicicletas Ergométricas"
+      },
+      {
+        "termo": "smartwatch fitness",
+        "categoria": "Relógios e monitores",
+        "categoriaML": "MLB135384",
+        "nomeCategoriaML": "Smartwatches"
+      },
+      {
+        "termo": "luva academia",
+        "categoria": "Acessórios",
+        "categoriaML": "MLB80293",
+        "nomeCategoriaML": "Luvas para Academia"
+      },
+      {
+        "termo": "tenis corrida",
+        "categoria": "Roupas e calçados",
+        "categoriaML": "MLB23332",
+        "nomeCategoriaML": "Tênis"
+      },
+      {
+        "termo": "legging academia",
+        "categoria": "Roupas e calçados",
+        "categoriaML": "MLB270216",
+        "nomeCategoriaML": "Leggings"
+      }
+    ]
+  },
+  "pulsar": {
+    "maxFila": 400,
+    "proibidas": [
+      "usado",
+      "recondicionado",
+      "seminovo",
+      "replica",
+      "réplica",
+      "defeito",
+      "para retirada de pecas",
+      "mineração",
+      "mineracao"
+    ],
+    "buscas": [
+      {
+        "termo": "placa de video rtx",
+        "categoria": "Placas de vídeo",
+        "categoriaML": "MLB1658",
+        "nomeCategoriaML": "Placas de Vídeo"
+      },
+      {
+        "termo": "placa de video radeon rx",
+        "categoria": "Placas de vídeo",
+        "categoriaML": "MLB1658",
+        "nomeCategoriaML": "Placas de Vídeo"
+      },
+      {
+        "termo": "processador ryzen",
+        "categoria": "Processadores",
+        "categoriaML": "MLB1693",
+        "nomeCategoriaML": "Processadores"
+      },
+      {
+        "termo": "processador intel core",
+        "categoria": "Processadores",
+        "categoriaML": "MLB1693",
+        "nomeCategoriaML": "Processadores"
+      },
+      {
+        "termo": "placa mae am4",
+        "categoria": "Placas-mãe",
+        "categoriaML": "MLB1692",
+        "nomeCategoriaML": "Placas-Mãe"
+      },
+      {
+        "termo": "placa mae am5",
+        "categoria": "Placas-mãe",
+        "categoriaML": "MLB1692",
+        "nomeCategoriaML": "Placas-Mãe"
+      },
+      {
+        "termo": "memoria ram ddr4 16gb",
+        "categoria": "Memória",
+        "categoriaML": "MLB1694",
+        "nomeCategoriaML": "Memórias RAM"
+      },
+      {
+        "termo": "memoria ram ddr5",
+        "categoria": "Memória",
+        "categoriaML": "MLB1694",
+        "nomeCategoriaML": "Memórias RAM"
+      },
+      {
+        "termo": "ssd nvme 1tb",
+        "categoria": "Armazenamento",
+        "categoriaML": "MLB1672",
+        "nomeCategoriaML": "HDs e SSDs"
+      },
+      {
+        "termo": "fonte atx 650w 80 plus",
+        "categoria": "Fontes",
+        "categoriaML": "MLB6777",
+        "nomeCategoriaML": "Fontes"
+      },
+      {
+        "termo": "water cooler 240mm",
+        "categoria": "Refrigeração",
+        "categoriaML": "MLB2676",
+        "nomeCategoriaML": "Coolers e Ventoinhas"
+      },
+      {
+        "termo": "gabinete gamer",
+        "categoria": "Gabinetes",
+        "categoriaML": "MLB1696",
+        "nomeCategoriaML": "Gabinetes"
+      },
+      {
+        "termo": "monitor gamer 165hz",
+        "categoria": "Monitores",
+        "categoriaML": "MLB99245",
+        "nomeCategoriaML": "Monitores"
+      },
+      {
+        "termo": "mouse gamer",
+        "categoria": "Periféricos",
+        "categoriaML": "MLB1714",
+        "nomeCategoriaML": "Mouses"
+      },
+      {
+        "termo": "teclado mecanico gamer",
+        "categoria": "Periféricos",
+        "categoriaML": "MLB418472",
+        "nomeCategoriaML": "Teclados Físicos"
+      },
+      {
+        "termo": "headset gamer",
+        "categoria": "Áudio",
+        "categoriaML": "MLB1664",
+        "nomeCategoriaML": "Fones"
+      },
+      {
+        "termo": "mousepad gamer grande",
+        "categoria": "Periféricos",
+        "categoriaML": "MLB1716",
+        "nomeCategoriaML": "Mouse Pads"
+      },
+      {
+        "termo": "cabo displayport 1.4",
+        "categoria": "Cabos",
+        "categoriaML": "MLB431813",
+        "nomeCategoriaML": "Cabos de Áudio e Vídeo"
+      },
+      {
+        "termo": "roteador wifi 6",
+        "categoria": "Rede",
+        "categoriaML": "MLB5867",
+        "nomeCategoriaML": "Roteadores"
+      },
+      {
+        "termo": "cadeira gamer",
+        "categoria": "Cadeiras",
+        "categoriaML": "MLB447782",
+        "nomeCategoriaML": "Cadeiras Gamer"
+      },
+      {
+        "termo": "notebook gamer rtx",
+        "categoria": "Notebooks",
+        "categoriaML": "MLB1652",
+        "nomeCategoriaML": "Notebooks"
+      }
+    ]
+  }
+}

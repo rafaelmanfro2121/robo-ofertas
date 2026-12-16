@@ -161,6 +161,37 @@ footer { text-align: center; color: var(--dim); font-size: 13px; padding: 4px 24
 html.calmo *, html.calmo *::before, html.calmo *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 html.calmo .bolha { animation: none; }
 
+/* conexão com o Mercado Livre */
+.conexao { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--borda); background: var(--vidro); backdrop-filter: blur(14px); color: var(--txt); font: 500 14px Inter, sans-serif; cursor: pointer; transition: border-color var(--t-medio), transform var(--t-rapido); }
+.conexao:hover { border-color: color-mix(in srgb, var(--cor) 50%, transparent); }
+.conexao:active { transform: scale(.97); }
+.conexao:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }
+.conexao .luz { width: 10px; height: 10px; border-radius: 50%; background: var(--erro); animation: pulsa-vermelho 2s infinite; }
+.conexao.ok .luz { background: var(--ok); animation: pulsa 2s infinite; }
+@keyframes pulsa-vermelho { 0% { box-shadow: 0 0 0 0 rgba(251, 113, 133, .6); } 70% { box-shadow: 0 0 0 9px rgba(251, 113, 133, 0); } 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0); } }
+.modal { width: min(94vw, 640px); max-height: 90vh; padding: 0; border: 1px solid var(--borda); border-radius: 22px; background: #10131a; color: var(--txt); box-shadow: 0 40px 120px -30px #000; }
+.modal[open] { animation: modal-entra var(--t-medio) var(--mola) both; }
+.modal::backdrop { background: rgba(4, 5, 8, .7); backdrop-filter: blur(4px); }
+@keyframes modal-entra { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+.modal-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 22px 0; }
+.modal-topo h2 { margin: 0; font: 600 21px "Space Grotesk", sans-serif; }
+.fechar { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--borda); background: var(--vidro2); color: var(--txt); cursor: pointer; display: grid; place-items: center; }
+.fechar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.estado-ml { margin: 14px 22px 0; padding: 12px 14px; border-radius: 12px; font-weight: 600; font-size: 14px; background: rgba(251, 113, 133, .12); color: #fecdd3; }
+.estado-ml.ok { background: rgba(52, 211, 153, .12); color: #a7f3d0; }
+.sub-modal { margin: 10px 22px 0; color: var(--dim); font-size: 14px; }
+.lista-passos { list-style: none; counter-reset: p; margin: 14px 0 0; padding: 0 22px 22px; display: grid; gap: 12px; }
+.lista-passos li { counter-increment: p; position: relative; padding: 14px 14px 14px 54px; border-radius: 14px; background: var(--vidro2); border: 1px solid var(--borda); display: grid; gap: 8px; }
+.lista-passos li::before { content: counter(p); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--cor); color: var(--cor-txt); display: grid; place-items: center; font: 700 14px "Space Grotesk", sans-serif; }
+.lista-passos b { font-size: 15px; }
+.lista-passos span { color: var(--dim); font-size: 14px; }
+.lista-passos span b { color: var(--txt); font-size: inherit; }
+.lista-passos .btn { justify-self: start; margin-top: 2px; text-decoration: none; }
+.nomes { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
+.nomes .btn { min-height: 44px; font: 600 13px ui-monospace, Consolas, monospace; }
+.nomes small { color: var(--dim); font-size: 13px; }
+@media (max-width: 520px) { .nomes { grid-template-columns: 1fr; } .nomes small { margin-top: -4px; } }
+
 /* chave das animações */
 .chave { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 6px 8px; border-radius: 999px; border: 1px solid var(--borda); background: var(--vidro); backdrop-filter: blur(14px); color: var(--txt); font: 500 14px Inter, sans-serif; cursor: pointer; }
 .chave:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }

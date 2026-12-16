@@ -1,0 +1,4 @@
+{
+  "_como_funciona": "Comissão (%) do programa de afiliados por categoria do Mercado Livre. O ML não informa isso pela API: confira no painel de afiliados (a busca mostra o ganho ao lado do preço) e anote aqui. Categoria sem valor fica neutra na nota (não ganha nem perde).",
+  "porCategoriaML": {}
+}

@@ -45,6 +45,7 @@ async function iniciar() {
   contar('fila', ids.reduce((a, id) => a + estado.dados[id].itens.length, 0));
   contar('aprovados', ids.reduce((a, id) => a + estado.dados[id].aprovados.length, 0));
   ligarBotoes();
+  mostrarConexao();
 }
 
 function desenharSegmentos(ids) {
@@ -128,7 +129,27 @@ function atualizarPassos() {
   $('[data-acao="copiar"]').classList.toggle('brilha', etapa === 1 && !$('[data-acao="copiar"]').disabled);
 }
 
+// ── conexão com o Mercado Livre (lida do status.json que a pesquisa diária grava) ──
+async function mostrarConexao() {
+  const s = await json('status.json');
+  const ml = (s && s.ml) || { conectado: false, mensagem: 'Faltam as chaves do Mercado Livre no cofre do GitHub.' };
+  const quando = ml.quando ? new Date(ml.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  $('[data-conexao]').classList.toggle('ok', !!ml.conectado);
+  $('[data-conexao-txt]').textContent = ml.conectado ? 'Mercado Livre conectado' : 'Mercado Livre: conectar';
+  const est = $('[data-estado-ml]');
+  est.className = 'estado-ml' + (ml.conectado ? ' ok' : '');
+  est.textContent = ml.conectado ? `✓ Conectado. Última pesquisa: ${quando}.` : `Ainda não conectado. ${ml.mensagem || ''}${quando ? ` (${quando})` : ''}`;
+}
+
 function ligarBotoes() {
+  const modal = $('[data-modal]');
+  $('[data-conexao]').onclick = () => modal.showModal();
+  $('[data-fechar]').onclick = () => modal.close();
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+  $$('[data-copiar-nome]').forEach((b) => (b.onclick = async () => {
+    const ok = await copiar(b.dataset.copiarNome);
+    aviso(ok ? `Copiado: ${b.dataset.copiarNome}. Cole no campo "Name" do GitHub.` : 'Não consegui copiar: selecione e copie o nome manualmente.', ok ? 'ok' : 'erro', 4000);
+  }));
   $('[data-animacoes]').onclick = () => {
     calmo = !calmo; localStorage.setItem('animacoes', calmo ? 'nao' : 'sim'); aplicarAnimacoes();
     aviso(calmo ? 'Animações desligadas.' : 'Animações ligadas!', 'ok', 2500);
