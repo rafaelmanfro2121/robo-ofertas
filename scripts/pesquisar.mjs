@@ -194,7 +194,7 @@ async function principal() {
       try { lista = await coletar(api, b); } catch (e) { console.log(`  ${id} / ${b.termo}: ${e.message}`); }
       for (const p of lista) {
         if (!aceitavel(p, n.proibidas || [])) continue;
-        p.categoria = b.categoria; p.busca = b.termo;
+        p.categoria = b.categoria; p.busca = b.termo; p.categoriaML = b.categoriaML; p.nomeCategoriaML = b.nomeCategoriaML || null;
         p.nota = nota(p, comissoes[b.categoriaML]);
         p.motivo = motivo(p);
         novos.push(p);
