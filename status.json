@@ -1,1 +1,7 @@
-{ "ml": { "conectado": false, "mensagem": "Faltam as chaves do Mercado Livre no cofre do GitHub." } }
+{
+  "ml": {
+    "conectado": false,
+    "mensagem": "Faltam as chaves do Mercado Livre no cofre do GitHub.",
+    "quando": "2026-12-16T16:38:46.972Z"
+  }
+}
