@@ -88,6 +88,8 @@ for (const codigo of codigos) {
   const item = fila.itens.find((i) => c.ids.includes(i.mlb) || (i.itemId && c.ids.includes(i.itemId)));
   if (!item) { falhas.push(`- ${link}: abre "${c.titulo.slice(0, 60)}", que não está na fila do ${nome}`); continue; }
   if (aprovados.some((a) => a.mlb === item.mlb)) { falhas.push(`- ${link}: "${item.titulo.slice(0, 60)}" já estava aprovado`); continue; }
+  // a loja só mostra produto com preço conferido: sem preço no link, o produto continua na fila para tentar de novo
+  if (!((c.preco ?? item.preco) > 0)) { falhas.push(`- ${link}: "${item.titulo.slice(0, 60)}" está sem preço no Mercado Livre agora (sem estoque?). Continua na fila.`); continue; }
   aprovados.push({
     ...item,
     titulo: item.titulo || c.titulo,

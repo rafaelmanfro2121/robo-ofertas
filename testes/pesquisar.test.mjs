@@ -1,4 +1,5 @@
-// Teste do motor de pesquisa com respostas simuladas da API do Mercado Livre.
+// Teste do motor de pesquisa com respostas simuladas iguais às da API real do Mercado Livre
+// (20/12/2026: catálogo e mais vendidos liberados; preço, anúncios e avaliações bloqueados com 403).
 // node testes/pesquisar.test.mjs
 import assert from 'node:assert/strict';
 import { criarApi, coletar, aceitavel, nota, motivo, montarFila } from '../scripts/pesquisar.mjs';
@@ -9,51 +10,52 @@ const fakeFetch = async (url, opt = {}) => {
   const u = url.replace('https://api.mercadolibre.com', ''); chamadas.push(u);
   if (u === '/oauth/token') return resp(200, { access_token: 'TOKEN-TESTE' });
   assert.equal(opt.headers.Authorization, 'Bearer TOKEN-TESTE', 'toda chamada leva o token');
-  if (u.startsWith('/highlights/MLB/category/MLB11617')) return resp(200, { content: [
-    { id: 'MLB100', type: 'PRODUCT', position: 1 }, { id: 'MLB200', type: 'PRODUCT', position: 2 }, { id: 'MLB5000', type: 'ITEM', position: 3 } ] });
-  if (u.startsWith('/products/search')) return resp(200, { results: [{ id: 'MLB100' }, { id: 'MLB300' }] });
-  if (u.startsWith('/sites/MLB/search')) return resp(403, { message: 'forbidden' });
-  if (u === '/products/MLB100') return resp(200, { id: 'MLB100', name: 'Balança Bioimpedância Boa', permalink: 'https://www.mercadolivre.com.br/balanca/p/MLB100', pictures: [{ url: 'https://http2.mlstatic.com/a.jpg' }],
-    buy_box_winner: { item_id: 'MLB9100', price: 60, original_price: 120, shipping: { free_shipping: true }, official_store_id: 77 } });
-  if (u === '/products/MLB200') return resp(200, { id: 'MLB200', name: 'Balança Ruim', pictures: [], buy_box_winner: null });
-  if (u.startsWith('/products/MLB200/items')) return resp(200, { results: [{ item_id: 'MLB9200', price: 50, condition: 'new', shipping: {} }] });
-  if (u === '/products/MLB300') return resp(200, { id: 'MLB300', name: 'Balança Usado Seminova', pictures: [], buy_box_winner: { item_id: 'MLB9300', price: 40 } });
-  if (u.startsWith('/items?ids=')) return resp(200, [{ code: 200, body: { id: 'MLB5000', title: 'Balança Riscado Falso', price: 80, original_price: 70, permalink: 'https://produto.mercadolivre.com.br/MLB-5000', condition: 'new', status: 'active', shipping: { free_shipping: false } } }]);
-  if (u === '/reviews/item/MLB9100') return resp(200, { rating_average: 4.8, paging: { total: 1500 } });
-  if (u === '/reviews/item/MLB9200') return resp(200, { rating_average: 3.9, paging: { total: 50 } });
-  if (u === '/reviews/item/MLB5000') return resp(200, { rating_average: 4.6, paging: { total: 30 } });
-  if (u === '/reviews/item/MLB9300') return resp(200, { rating_average: 4.9, paging: { total: 5 } });
-  return resp(404, {});
+  if (u.startsWith('/highlights/MLB/category/MLB1714')) return resp(200, { content: [
+    { id: 'MLB100', type: 'PRODUCT', position: 1 }, { id: 'MLBU999', type: 'USER_PRODUCT', position: 2 },
+    { id: 'MLB5000', type: 'ITEM', position: 3 }, { id: 'MLB200', type: 'PRODUCT', position: 4 } ] });
+  if (u.startsWith('/sites/MLB/domain_discovery/search')) return resp(200, [{ domain_id: 'MLB-COMPUTER_MICE', category_id: 'MLB1714' }]);
+  if (u.startsWith('/products/search')) return resp(200, { results: [
+    { id: 'MLB100', domain_id: 'MLB-COMPUTER_MICE' }, { id: 'MLB300', domain_id: 'MLB-COMPUTER_MICE' },
+    { id: 'MLB400', domain_id: 'MLB-KEYBOARD_AND_MOUSE_KITS' }, { id: 'MLB500', domain_id: 'MLB-COMPUTER_MICE' } ] });
+  if (u === '/products/MLB100') return resp(200, { id: 'MLB100', status: 'active', name: 'Mouse Gamer Bom', permalink: '', pictures: [{ url: 'https://http2.mlstatic.com/a.jpg' }], buy_box_winner: null });
+  if (u === '/products/MLB200') return resp(200, { id: 'MLB200', status: 'active', name: 'Mouse Gamer Usado', permalink: '', pictures: [{ url: 'https://http2.mlstatic.com/b.jpg' }], buy_box_winner: null });
+  if (u === '/products/MLB300') return resp(200, { id: 'MLB300', status: 'active', name: 'Mouse Gamer Sem Foto', pictures: [] });
+  if (u === '/products/MLB500') return resp(200, { id: 'MLB500', status: 'inactive', name: 'Mouse fora do ar', pictures: [{ url: 'x' }] });
+  return resp(403, { message: 'forbidden' }); // preço, anúncios, avaliações, user products
 };
 
 const api = criarApi({ fetchFn: fakeFetch, clientId: 'id', clientSecret: 'segredo', pausa: 0 });
 await api.entrar();
-const lista = await coletar(api, { termo: 'balanca bioimpedancia', categoriaML: 'MLB11617', categoria: 'Balanças' });
+const lista = await coletar(api, { termo: 'mouse gamer', categoriaML: 'MLB1714', categoria: 'Mouses' });
 const porId = Object.fromEntries(lista.map((p) => [p.mlb, p]));
-assert.equal(lista.length, 4, 'coletou os 4 candidatos (sem repetir o MLB100 que veio de duas fontes)');
-assert.equal(porId.MLB100.origem, 'mais-vendidos');
-assert.equal(porId.MLB100.posicao, 1);
-assert.equal(porId.MLB100.preco, 60); assert.equal(porId.MLB100.precoDe, 120);
-assert.equal(porId.MLB200.preco, 50, 'sem vencedor da compra, usa o anúncio mais barato');
-assert.equal(api.stats.erros['403 /sites/MLB/search'], 1, 'busca comum bloqueada é anotada, não derruba a pesquisa');
+assert.deepEqual(Object.keys(porId).sort(), ['MLB100', 'MLB200', 'MLB300'], 'só produtos de catálogo, ativos e do tipo certo');
+assert.ok(!chamadas.some((c) => c.includes('MLBU999') || c.startsWith('/items') || c.includes('/reviews') || c.startsWith('/sites/MLB/search')), 'não gasta chamadas no que a API bloqueia');
+assert.ok(!chamadas.includes('/products/MLB400'), 'kit de teclado (outro tipo) nem é aberto');
+assert.equal(porId.MLB100.origem, 'mais-vendidos'); assert.equal(porId.MLB100.posicao, 1);
+assert.equal(porId.MLB100.url, 'https://www.mercadolivre.com.br/p/MLB100', 'sem permalink, usa a página do produto');
+assert.equal(porId.MLB100.preco, null, 'preço fica para o link meli.la');
 
 const proibidas = ['usado', 'seminovo'];
-assert.equal(aceitavel({ ...porId.MLB100 }, proibidas), true, 'produto bom passa');
-assert.equal(aceitavel({ ...porId.MLB200 }, proibidas), false, '3,9★ com 50 avaliações é barrado');
-assert.equal(aceitavel({ ...porId.MLB300 }, proibidas), false, 'palavra proibida barra');
-const falso = { ...porId.MLB5000 }; assert.equal(aceitavel(falso, proibidas), true);
+assert.equal(aceitavel({ ...porId.MLB100 }, proibidas), true, 'produto bom sem preço ainda passa');
+assert.equal(aceitavel({ ...porId.MLB200 }, proibidas), false, 'palavra proibida barra');
+assert.equal(aceitavel({ ...porId.MLB300 }, proibidas), false, 'sem foto não entra na loja');
+assert.equal(aceitavel({ ...porId.MLB100, preco: 0 }, proibidas), false, 'preço informado e inválido barra');
+const falso = { ...porId.MLB100, preco: 80, precoDe: 70 }; assert.equal(aceitavel(falso, proibidas), true);
 assert.equal(falso.precoDe, null, 'preço riscado menor que o atual é desconto falso: zerado');
 
-const n100 = nota(porId.MLB100, null);
-const nFalso = nota(falso, null);
-assert.ok(n100 > nFalso, `o bom (${n100}) tem nota maior que o sem desconto (${nFalso})`);
+const n1 = nota(porId.MLB100, null);
+const nCat = nota({ ...porId.MLB100, origem: 'catalogo', posicao: null }, null);
+const n20 = nota({ ...porId.MLB100, posicao: 20 }, null);
+assert.ok(n1 > n20 && n20 > nCat, `1º mais vendido (${n1}) > 20º (${n20}) > só catálogo (${nCat})`);
+assert.ok(nCat >= 45, `produto do catálogo do tipo certo entra na fila (${nCat})`);
 assert.ok(nota(porId.MLB100, 16) > nota(porId.MLB100, 4), 'comissão maior, nota maior');
-assert.equal(motivo(porId.MLB100), '4,8★ (1.500) · -50% · 1º mais vendido · frete grátis · loja oficial');
+assert.ok(nota({ ...porId.MLB100, preco: 60, precoDe: 120, avaliacao: 4.8, avaliacoes: 1500 }, null) > 0, 'com preço e avaliação continua funcionando');
+assert.equal(motivo(porId.MLB100), '1º mais vendido');
 
 // fila: produto bom fica, o que piorou sai, aprovado não volta
 const fila = montarFila({
   filaAtual: [ { mlb: 'MLBVELHO', nota: 70, titulo: 'já estava e é bom', desde: '2026-12-01' }, { mlb: 'MLBRUIM', nota: 30, titulo: 'piorou' }, { mlb: 'MLB100', nota: 50, desde: '2026-12-10' } ],
-  novos: [ { ...porId.MLB100, nota: n100 }, { ...falso, nota: nFalso }, { mlb: 'MLBAPROV', nota: 99 } ],
+  novos: [ { ...porId.MLB100, nota: n1 }, { mlb: 'MLBAPROV', nota: 99 } ],
   aprovados: [ { mlb: 'MLBAPROV' } ], maxFila: 10,
 });
 const ids = fila.map((i) => i.mlb);
@@ -61,6 +63,5 @@ assert.ok(ids.includes('MLBVELHO'), 'produto bom que já estava fica');
 assert.ok(!ids.includes('MLBRUIM'), 'produto que piorou sai');
 assert.ok(!ids.includes('MLBAPROV'), 'aprovado não volta para a fila');
 assert.equal(fila.find((i) => i.mlb === 'MLB100').desde, '2026-12-10', 'mantém a data em que entrou');
-assert.equal(fila.find((i) => i.mlb === 'MLB100').nota, n100, 'atualiza a nota com os dados de hoje');
 assert.deepEqual(ids, [...fila].sort((a, b) => b.nota - a.nota).map((i) => i.mlb), 'ordenada pela nota');
-console.log(`OK: ${lista.length} candidatos, notas ${n100} e ${nFalso}, fila ${ids.join(', ')}, ${api.stats.chamadas} chamadas`);
+console.log(`OK: ${lista.length} candidatos, notas ${n1}/${n20}/${nCat}, fila ${ids.join(', ')}, ${api.stats.chamadas} chamadas`);

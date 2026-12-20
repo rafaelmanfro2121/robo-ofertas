@@ -29,12 +29,14 @@ export function nota(p, comissaoPct) {
   const fC = comissaoPct == null ? 0.5 : Math.min(1, comissaoPct / 16);
   // preço: desconto real (preço riscado de verdade maior que o atual), até 50% vale nota cheia
   const desc = p.precoDe && p.preco && p.precoDe > p.preco ? (p.precoDe - p.preco) / p.precoDe : 0;
-  const fP = Math.min(1, desc / 0.5);
+  const fP = p.preco == null ? 0.5 : Math.min(1, desc / 0.5); // sem preço ainda: neutro (conferido no link)
   // chance de venda: avaliação (4,0 → 0; 5,0 → 1), quantidade de avaliações, frete grátis, loja oficial, ranking
   const fNota = p.avaliacao ? Math.max(0, Math.min(1, (p.avaliacao - 4) / 1)) : 0.4;
   const fQtd = Math.min(1, Math.log10((p.avaliacoes || 0) + 1) / 3); // 1000 avaliações = nota cheia
   const fRank = p.posicao ? Math.max(0, 1 - (p.posicao - 1) / 20) : 0;
-  const fV = 0.45 * fNota + 0.25 * fQtd + 0.1 * (p.freteGratis ? 1 : 0) + 0.1 * (p.lojaOficial ? 1 : 0) + 0.1 * fRank;
+  const semAnuncio = p.preco == null && p.avaliacao == null; // a API não mostrou anúncio: vale o ranking
+  const fV = semAnuncio ? 0.3 + 0.7 * fRank
+    : 0.45 * fNota + 0.25 * fQtd + 0.1 * (p.freteGratis ? 1 : 0) + 0.1 * (p.lojaOficial ? 1 : 0) + 0.1 * fRank;
   const fN = p.origem === 'mais-vendidos' ? 1 : 0.8;
   return Math.round(100 * (0.35 * fC + 0.25 * fP + 0.25 * fV + 0.15 * fN));
 }
@@ -77,71 +79,50 @@ export function criarApi({ fetchFn = fetch, clientId, clientSecret, pausa = 120 
 }
 
 // ── coleta de uma busca ─────────────────────────────────────────────────
-export async function coletar(api, busca, porBusca = 15) {
-  const ids = new Map(); // id -> { tipo, origem, posicao }
+// O que a API libera para uma aplicação como a nossa (testado em 20/12/2026):
+//   ✔ /highlights (mais vendidos da categoria), /products/search (catálogo), /products/{id} (nome, fotos, ficha),
+//     /sites/MLB/domain_discovery (de que tipo é a busca)
+//   ✘ preço e anúncios (/items, /products/{id}/items, /sites/MLB/search, /reviews): 403 para qualquer aplicação.
+// Por isso a pesquisa escolhe O PRODUTO (mais vendido, do tipo certo, ativo, com foto); o PREÇO vem do link meli.la
+// na aprovação (receber-links.mjs) e, depois, todo dia pelo robô de preços de cada app.
+export async function coletar(api, busca, { maisVendidos = 20, catalogo = 30 } = {}) {
+  const ids = new Map(); // id -> { origem, posicao }
   const destaque = await api.get(`/highlights/MLB/category/${busca.categoriaML}`);
   for (const c of (destaque && destaque.content) || []) {
-    if (ids.size >= porBusca) break;
-    ids.set(c.id, { tipo: c.type === 'ITEM' ? 'item' : 'produto', origem: 'mais-vendidos', posicao: c.position || null });
+    if (c.type !== 'PRODUCT') continue; // ITEM e USER_PRODUCT só abrem com acesso de vendedor
+    if ([...ids.values()].filter((v) => v.origem === 'mais-vendidos').length >= maisVendidos) break;
+    ids.set(c.id, { origem: 'mais-vendidos', posicao: c.position || null });
   }
-  const cat = await api.get(`/products/search?status=active&site_id=MLB&q=${encodeURIComponent(busca.termo)}&limit=${porBusca}`);
-  for (const c of (cat && cat.results) || []) if (!ids.has(c.id)) ids.set(c.id, { tipo: 'produto', origem: 'catalogo' });
-  const comum = await api.get(`/sites/MLB/search?q=${encodeURIComponent(busca.termo)}&category=${busca.categoriaML}&limit=${porBusca}`);
-  for (const c of (comum && comum.results) || []) {
-    const id = c.catalog_product_id || c.id;
-    if (!ids.has(id)) ids.set(id, { tipo: c.catalog_product_id ? 'produto' : 'item', origem: 'busca' });
+  // tipo da busca (ex.: "mouse gamer" → MLB-COMPUTER_MICE): o que vier de outro tipo no catálogo é descartado
+  const dominios = new Set((((await api.get(`/sites/MLB/domain_discovery/search?q=${encodeURIComponent(busca.termo)}`)) || []).slice(0, 2)).map((d) => d.domain_id));
+  const cat = await api.get(`/products/search?status=active&site_id=MLB&q=${encodeURIComponent(busca.termo)}&limit=${catalogo}`);
+  for (const c of (cat && cat.results) || []) {
+    if (ids.has(c.id)) continue;
+    if (dominios.size && c.domain_id && !dominios.has(c.domain_id)) continue;
+    ids.set(c.id, { origem: 'catalogo', posicao: null });
   }
 
   const saida = [];
-  // itens soltos: em lotes de 20 (multiget)
-  const itens = [...ids].filter(([, v]) => v.tipo === 'item').map(([k]) => k);
-  for (let i = 0; i < itens.length; i += 20) {
-    const lote = await api.get(`/items?ids=${itens.slice(i, i + 20).join(',')}`);
-    for (const e of lote || []) {
-      const b = e && e.code === 200 && e.body; if (!b) continue;
-      const meta = ids.get(b.id);
-      saida.push({
-        mlb: b.catalog_product_id || b.id, itemId: b.id, url: b.permalink, titulo: b.title,
-        preco: b.price, precoDe: b.original_price || null, imagem: (b.pictures && b.pictures[0] && (b.pictures[0].secure_url || b.pictures[0].url)) || b.thumbnail || null,
-        freteGratis: !!(b.shipping && b.shipping.free_shipping), lojaOficial: !!b.official_store_id,
-        novo: b.condition ? b.condition === 'new' : true, ativo: b.status ? b.status === 'active' : true,
-        origem: meta.origem, posicao: meta.posicao || null,
-      });
-    }
-  }
-  // produtos de catálogo: o vencedor da compra (buy box) dá preço, frete e o anúncio
   for (const [id, meta] of ids) {
-    if (meta.tipo !== 'produto') continue;
     const p = await api.get(`/products/${id}`);
-    if (!p || p.status === 'inactive') continue;
-    let bb = p.buy_box_winner;
-    if (!bb) {
-      const r = await api.get(`/products/${id}/items?limit=5`);
-      bb = ((r && r.results) || []).filter((x) => !x.condition || x.condition === 'new').sort((a, b) => a.price - b.price)[0];
-    }
-    if (!bb) continue;
+    if (!p || (p.status && p.status !== 'active')) continue;
+    const bb = p.buy_box_winner; // quase sempre vazio para aplicações; se vier, aproveita
     saida.push({
-      mlb: p.id, itemId: bb.item_id || null, url: p.permalink || `https://www.mercadolivre.com.br/p/${p.id}`, titulo: p.name,
-      preco: bb.price, precoDe: bb.original_price || null,
-      imagem: (p.pictures && p.pictures[0] && p.pictures[0].url) || null,
-      freteGratis: !!(bb.shipping && bb.shipping.free_shipping), lojaOficial: !!bb.official_store_id,
-      novo: !bb.condition || bb.condition === 'new', ativo: true,
-      origem: meta.origem, posicao: meta.posicao || null,
+      mlb: p.id, itemId: (bb && bb.item_id) || null, url: p.permalink || `https://www.mercadolivre.com.br/p/${p.id}`, titulo: p.name,
+      preco: (bb && bb.price) || null, precoDe: (bb && bb.original_price) || null,
+      imagem: (p.pictures && p.pictures[0] && (p.pictures[0].secure_url || p.pictures[0].url)) || null,
+      freteGratis: !!(bb && bb.shipping && bb.shipping.free_shipping), lojaOficial: !!(bb && bb.official_store_id),
+      novo: true, ativo: true, origem: meta.origem, posicao: meta.posicao,
       resumoCatalogo: (p.short_description && p.short_description.content) || null,
     });
-  }
-  // avaliações do anúncio
-  for (const s of saida) {
-    if (!s.itemId) continue;
-    const rv = await api.get(`/reviews/item/${s.itemId}`);
-    if (rv) { s.avaliacao = rv.rating_average || null; s.avaliacoes = (rv.paging && rv.paging.total) || 0; }
   }
   return saida;
 }
 
 // ── filtro + fila ───────────────────────────────────────────────────────
 export function aceitavel(p, proibidas) {
-  if (!p.ativo || !p.novo || !p.preco || p.preco <= 0 || !p.url || !p.titulo) return false;
+  if (!p.ativo || !p.novo || !p.url || !p.titulo || !p.imagem) return false;
+  if (p.preco != null && !(p.preco > 0)) return false;
   const t = p.titulo.toLowerCase();
   if (proibidas.some((x) => t.includes(x.toLowerCase()))) return false;
   if (p.avaliacoes >= 10 && p.avaliacao && p.avaliacao < 4.3) return false; // muita gente avaliou e não gostou
