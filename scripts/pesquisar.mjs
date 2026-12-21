@@ -229,6 +229,9 @@ async function principal() {
       novos.push(p);
     }
     const filaAtual = (lerJson(`fila/${id}.json`, { itens: [] }).itens) || [];
+    // palavra proibida nova também limpa o que já estava na fila
+    const proib = (n.proibidas || []).map((x) => x.toLowerCase());
+    filaAtual.splice(0, filaAtual.length, ...filaAtual.filter((i) => !proib.some((x) => String(i.titulo || "").toLowerCase().includes(x))));
     const itens = montarFila({ filaAtual, novos, aprovados: [...aprovadosApp, ...recusadosApp.map((mlb) => ({ mlb }))], maxFila: n.maxFila || 400 });
     gravarJson(`fila/${id}.json`, { gerado: hoje(), itens });
     status.porApp[id] = { candidatos: novos.length, fila: itens.length, quando: new Date().toISOString() };
