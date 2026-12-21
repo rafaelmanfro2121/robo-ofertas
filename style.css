@@ -41,7 +41,7 @@ h1 span { color: var(--cor); transition: color var(--t-lento) var(--entra); }
 main { max-width: 1180px; margin: 0 auto; padding: 16px 24px 32px; }
 
 /* escolha do app */
-.segmentos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.segmentos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
 .seg { --c: #fff; position: relative; display: flex; gap: 14px; align-items: center; text-align: left; padding: 16px 18px; min-height: 76px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--vidro); backdrop-filter: blur(14px); color: var(--txt); font: inherit; cursor: pointer; overflow: hidden;
   transition: transform var(--t-medio) var(--mola), border-color var(--t-medio) var(--entra), box-shadow var(--t-medio) var(--entra); animation: sobe var(--t-lento) var(--entra) both; }
 .seg:nth-child(2) { animation-delay: 60ms; } .seg:nth-child(3) { animation-delay: 120ms; }
@@ -147,7 +147,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px 24px 32px; }
 footer { text-align: center; color: var(--dim); font-size: 13px; padding: 4px 24px 34px; }
 
 @media (max-width: 860px) {
-  .segmentos { grid-template-columns: 1fr; }
+  .segmentos { grid-template-columns: repeat(2, 1fr); }
   .passos { grid-template-columns: 1fr; }
   .trilho { display: none; }
   .passo.atual { transform: none; }
@@ -157,6 +157,7 @@ footer { text-align: center; color: var(--dim); font-size: 13px; padding: 4px 24
   .topo, main { padding-left: 14px; padding-right: 14px; }
   .produtos { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .produto .preco { font-size: 16px; }
+  .segmentos { grid-template-columns: 1fr; }
 }
 html.calmo *, html.calmo *::before, html.calmo *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 html.calmo .bolha { animation: none; }
