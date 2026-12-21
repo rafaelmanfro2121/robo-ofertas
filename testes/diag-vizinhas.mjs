@@ -29,6 +29,7 @@ for (const app of ['lumia', 'trupace', 'pulsar', 'baseforte']) {
       if (!termos.some((t) => combina(p.name, t))) continue;
       if ((n.proibidas || []).some((x) => p.name.toLowerCase().includes(x.toLowerCase()))) continue;
       novos.add(id); porTipo[tipo] = (porTipo[tipo] || 0) + 1;
+      if (tipo !== "propria" && novos.size % 4 === 0) console.log(`  [${app}/${tipo}] ${p.name.slice(0, 70)}  <= "${termos.find((t) => combina(p.name, t))}"`);
     }
   }
   console.log(`${app}: ${fontes.size} categorias (${folhas.length} próprias), maior lista ${tamMax}, NOVOS do tema: ${novos.size}`, JSON.stringify(porTipo));
