@@ -59,8 +59,9 @@
         <article class="passo" data-passo="3">
           <div class="bolinha"><span>3</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
           <h3>Enviar ao robô</h3>
-          <p>Abre a confirmação no GitHub. Clique em <b>Create</b> e pronto: o robô confere e publica.</p>
+          <p data-texto-envio>Abre a confirmação no GitHub. Clique em <b>Create</b> e pronto: o robô confere e publica.</p>
           <button class="btn principal" data-acao="enviar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg><span>Enviar ao robô</span></button>
+          <button class="link-envio" data-abrir-auto>Ligar envio automático (sem clicar no Create)</button>
         </article>
       </div>
 
@@ -98,6 +99,28 @@
         <b>Teste agora</b>
         <span>Na página que abrir, clique em <b>Run workflow</b> e depois no botão verde <b>Run workflow</b>. Em uns 10 minutos a luz aqui em cima fica verde e a fila enche.</span>
         <a class="btn principal" href="https://github.com/rafaelmanfro2121/robo-ofertas/actions/workflows/pesquisar.yml" target="_blank" rel="noopener">Rodar a pesquisa</a>
+      </li>
+    </ol>
+  </dialog>
+
+  <dialog class="modal" data-modal-auto aria-labelledby="titulo-auto">
+    <div class="modal-topo">
+      <h2 id="titulo-auto">Envio automático</h2>
+      <button class="fechar" data-fechar-auto aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <p class="estado-ml" data-estado-auto></p>
+    <p class="sub-modal">Feito uma vez em cada navegador. Depois disso, "Enviar ao robô" manda direto e mostra aqui quantos links foram aprovados, sem abrir o GitHub.</p>
+    <ol class="lista-passos">
+      <li>
+        <b>Crie a chave de envio no GitHub</b>
+        <span>Na página que abrir: em <b>Expiration</b> escolha o prazo mais longo; em <b>Repository access</b> marque <b>Only select repositories</b> e escolha <b>robo-ofertas</b>; em <b>Permissions</b>, <b>Issues</b> deve estar em <b>Read and write</b>. Clique em <b>Generate token</b> e copie.</span>
+        <a class="btn secundario" href="https://github.com/settings/personal-access-tokens/new?name=Robo%20de%20Ofertas%20-%20envio&description=Abre%20os%20avisos%20de%20links%20no%20robo-ofertas&target_name=rafaelmanfro2121&issues=write" target="_blank" rel="noopener">Criar a chave no GitHub</a>
+      </li>
+      <li>
+        <b>Cole aqui</b>
+        <span>Ela fica guardada só neste navegador e só serve para abrir avisos no robô.</span>
+        <input class="campo-chave" data-campo-chave type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+        <div class="acoes-chave"><button class="btn principal" data-salvar-chave>Salvar e testar</button><button class="btn secundario" data-tirar-chave>Desligar</button></div>
       </li>
     </ol>
   </dialog>

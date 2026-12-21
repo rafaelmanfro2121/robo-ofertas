@@ -193,27 +193,100 @@ function ligarBotoes() {
     if ($('[data-contador]').classList.contains('erro')) { const p = $('.passo[data-passo="2"]'); p.classList.remove('treme'); void p.offsetWidth; p.classList.add('treme'); }
   };
 
-  $('[data-acao="enviar"]').onclick = () => {
+  $('[data-acao="enviar"]').onclick = async () => {
     const links = linksColados();
     if (!links.length) return atualizarPassos();
+    const botao = $('[data-acao="enviar"]');
     const app = estado.apps[estado.atual];
     const partes = [];
     for (let i = 0; i < links.length; i += CODIGOS_POR_AVISO) partes.push(links.slice(i, i + CODIGOS_POR_AVISO));
-    partes.forEach((p, n) => {
-      const corpo = ['<!-- robo-ofertas -->', `segmento: ${estado.atual}`, 'codigos:', ...chunk(p, 12).map((l) => l.join(' '))].join('\n');
-      const titulo = 'links: ' + app.nome + (partes.length > 1 ? ` (${n + 1}/${partes.length})` : '');
-      window.open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(corpo)}`, '_blank', 'noopener');
-    });
-    festa();
-    aviso(partes.length > 1
-      ? `Pronto! Abri ${partes.length} confirmações no GitHub: clique em "Create" em cada uma. O robô confere os ${links.length} links e publica no ${app.nome}.`
-      : `Pronto! Na aba do GitHub, clique em "Create". O robô confere os ${links.length} links e publica no ${app.nome}.${pendentes().length > lote().length ? ' Depois, clique em Copiar para o próximo lote.' : ''}`, 'ok', 9000);
+    const avisos = partes.map((p, n) => ({
+      title: 'links: ' + app.nome + (partes.length > 1 ? ` (${n + 1}/${partes.length})` : ''),
+      body: ['<!-- robo-ofertas -->', `segmento: ${estado.atual}`, 'codigos:', ...chunk(p, 12).map((l) => l.join(' '))].join('\n'),
+    }));
+    const proximo = pendentes().length > lote().length ? ' Pode clicar em Copiar para o próximo lote.' : '';
+    let direto = false; let falhou = false;
+    if (chaveEnvio()) {
+      botao.disabled = true;
+      try {
+        const criados = [];
+        for (const a of avisos) criados.push(await criarAviso(a));
+        direto = true;
+        festa();
+        aviso(`Enviado! O robô está conferindo ${links.length === 1 ? 'o link' : `os ${links.length} links`} do ${app.nome}.${proximo}`, 'ok', 9000);
+        criados.forEach(acompanhar);
+      } catch (e) {
+        falhou = true;
+        if (e.status === 401) { localStorage.removeItem('chave-envio'); mostrarEnvio(); }
+        aviso(e.status === 401 ? 'A chave de envio venceu ou foi apagada. Abri o GitHub para você clicar em "Create"; depois crie uma chave nova em "Ligar envio automático".' : 'Não consegui enviar direto. Abri o GitHub para você clicar em "Create".', 'erro', 9000);
+      }
+    }
+    if (!direto) {
+      avisos.forEach((a) => window.open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(a.title)}&body=${encodeURIComponent(a.body)}`, '_blank', 'noopener'));
+      festa();
+      if (!falhou) aviso(avisos.length > 1
+        ? `Pronto! Abri ${avisos.length} confirmações no GitHub: clique em "Create" em cada uma. O robô confere ${links.length === 1 ? 'o link' : `os ${links.length} links`} e publica no ${app.nome}.`
+        : `Pronto! Na aba do GitHub, clique em "Create". O robô confere ${links.length === 1 ? 'o link' : `os ${links.length} links`} e publica no ${app.nome}.${proximo}`, 'ok', 9000);
+    }
     const e = enviados(); for (const m of lote()) e[m] = Date.now(); localStorage.setItem('enviados-' + estado.atual, JSON.stringify(e));
     localStorage.removeItem('lote-' + estado.atual); localStorage.removeItem('colado-' + estado.atual);
     $('[data-campo]').value = '';
     rotuloCopiar();
     setTimeout(atualizarPassos, 400);
   };
+
+  // ── envio automático: chave do próprio Rafael, guardada só neste navegador ──
+  const modalAuto = $('[data-modal-auto]');
+  $('[data-abrir-auto]').onclick = () => { $('[data-campo-chave]').value = ''; mostrarEnvio(); modalAuto.showModal(); };
+  $('[data-fechar-auto]').onclick = () => modalAuto.close();
+  modalAuto.addEventListener('click', (e) => { if (e.target === modalAuto) modalAuto.close(); });
+  $('[data-tirar-chave]').onclick = () => { localStorage.removeItem('chave-envio'); mostrarEnvio(); aviso('Envio automático desligado neste navegador.', 'ok', 3000); };
+  $('[data-salvar-chave]').onclick = async () => {
+    const chave = $('[data-campo-chave]').value.trim();
+    const est = $('[data-estado-auto]');
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(chave)) { est.className = 'estado-ml'; est.textContent = 'Isso não parece uma chave do GitHub. Ela começa com github_pat_.'; return; }
+    est.className = 'estado-ml'; est.textContent = 'Testando…';
+    const r = await fetch('https://api.github.com/user', { headers: cabecalhos(chave) }).catch(() => null);
+    const u = r && r.ok ? await r.json() : null;
+    if (!u) { est.textContent = 'O GitHub não aceitou essa chave. Confira se copiou inteira.'; return; }
+    if (u.login.toLowerCase() !== REPO.split('/')[0].toLowerCase()) { est.textContent = 'Essa chave é de outra conta do GitHub. Crie com a conta dona do robô.'; return; }
+    localStorage.setItem('chave-envio', chave); $('[data-campo-chave]').value = '';
+    mostrarEnvio(); aviso('Envio automático ligado! Agora "Enviar ao robô" manda direto.', 'ok', 5000); festa();
+  };
+  mostrarEnvio();
+}
+
+function chaveEnvio() { return localStorage.getItem('chave-envio') || ''; }
+function cabecalhos(chave) { return { Authorization: 'Bearer ' + chave, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; }
+function mostrarEnvio() {
+  const ligado = !!chaveEnvio();
+  $('[data-texto-envio]').innerHTML = ligado
+    ? 'Envio automático ligado: o robô recebe na hora, confere cada link e publica.'
+    : 'Abre a confirmação no GitHub. Clique em <b>Create</b> e pronto: o robô confere e publica.';
+  $('[data-abrir-auto]').textContent = ligado ? 'Envio automático: ligado ✓' : 'Ligar envio automático (sem clicar no Create)';
+  const est = $('[data-estado-auto]');
+  est.className = 'estado-ml' + (ligado ? ' ok' : '');
+  est.textContent = ligado ? '✓ Ligado neste navegador.' : 'Ainda não ligado neste navegador.';
+}
+async function criarAviso(a) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/issues`, { method: 'POST', headers: { ...cabecalhos(chaveEnvio()), 'Content-Type': 'application/json' }, body: JSON.stringify(a) });
+  if (!r.ok) { const e = new Error('github ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+// espera a resposta do robô no aviso (até 10 minutos) e mostra o resultado
+async function acompanhar(issue) {
+  for (let i = 0; i < 40; i++) {
+    await new Promise((ok) => setTimeout(ok, 15000));
+    const r = await fetch(`https://api.github.com/repos/${REPO}/issues/${issue.number}/comments`, { headers: cabecalhos(chaveEnvio()) }).catch(() => null);
+    if (!r || !r.ok) continue;
+    const c = (await r.json())[0];
+    if (!c) continue;
+    const linha = c.body.split('\n').find((l) => l.trim()) || '';
+    const texto = linha.replace(/^#+\s*/, '').replace(/\*\*/g, '');
+    aviso(texto, /✅/.test(linha) ? 'ok' : 'erro', 12000);
+    if (/✅/.test(linha)) festa();
+    return;
+  }
 }
 
 // botão do passo 1: os próximos 30 e em que lote está

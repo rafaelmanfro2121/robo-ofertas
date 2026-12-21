@@ -200,3 +200,10 @@ html.calmo .bolha { animation: none; }
 .chave .trilha::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform var(--t-medio) var(--mola); }
 .chave[aria-checked="true"] .trilha { background: var(--cor); }
 .chave[aria-checked="true"] .trilha::after { transform: translateX(18px); }
+
+/* envio automático */
+.link-envio { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--dim); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px; min-height: 32px; }
+.link-envio:hover, .link-envio:focus-visible { color: var(--cor); }
+.campo-chave { width: 100%; margin: 8px 0 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.35); color: inherit; font: 14px ui-monospace, Consolas, monospace; }
+.campo-chave:focus { outline: 2px solid var(--cor); outline-offset: 1px; }
+.acoes-chave { display: flex; gap: 10px; flex-wrap: wrap; }
