@@ -15,7 +15,8 @@ function enviados() {
   for (const k of Object.keys(e)) if (agora - e[k] > ENVIADO_VALE) delete e[k];
   return e;
 }
-function pendentes() { const e = enviados(); return estado.dados[estado.atual].itens.filter((i) => !e[i.mlb]); }
+// pendente = nem enviado nem já copiado esperando envio (cada Copiar traz os próximos 30)
+function pendentes() { const e = enviados(); const c = new Set(lote()); return estado.dados[estado.atual].itens.filter((i) => !e[i.mlb] && !c.has(i.mlb)); }
 
 const ICONES = {
   lumia: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10z"/><path d="M8 12h2l1.2-2.5L13 15l1.2-3H16"/></svg>',
@@ -137,13 +138,15 @@ function atualizarPassos() {
   const links = linksColados(); const total = lote().length; const recusados = recusadosColados(); const certo = links.length > 0 || recusados.length > 0;
   const texto = $('[data-campo]').value.trim();
   const cont = $('[data-contador]');
+  const avisosColados = texto.split(/\r?\n/).filter((x) => RECUSA.test(x)).length;
+  const foraDeOrdem = avisosColados && !recusados.length && total ? ' · não deu para saber quais foram recusados: cole as respostas do Gerador na mesma ordem em que copiou' : '';
   const fora = recusados.length ? ` · ${recusados.length} o Mercado Livre não aceita no programa: saem da fila` : '';
   if (!links.length && recusados.length) { cont.textContent = `Nenhum link: os ${recusados.length} produtos deste lote o Mercado Livre não aceita no programa. Envie para tirá-los da fila.`; cont.className = 'contador ok'; }
   else if (!links.length && texto) { cont.textContent = 'Não achei nenhum link meli.la no que foi colado. No Gerador, clique em "Copiar todos" e cole aqui.'; cont.className = 'contador erro'; }
   else if (!links.length) { cont.textContent = ''; cont.className = 'contador'; }
-  else if (!copiou || links.length >= total) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓${fora}`; cont.className = 'contador ok'; }
-  else if (recusados.length) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓${fora}`; cont.className = 'contador ok'; }
-  else { cont.textContent = `${links.length} de ${total} links prontos ✓ (${total - links.length === 1 ? 'o outro continua' : `os outros ${total - links.length} continuam`} na fila)`; cont.className = 'contador ok'; }
+  else if (!copiou || links.length >= total) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓${fora}${foraDeOrdem}`; cont.className = 'contador ok'; }
+  else if (recusados.length) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓${fora}${foraDeOrdem}`; cont.className = 'contador ok'; }
+  else { cont.textContent = `${links.length} de ${total} links prontos ✓ (${total - links.length === 1 ? 'o outro continua' : `os outros ${total - links.length} continuam`} na fila)${foraDeOrdem}`; cont.className = 'contador ok'; }
   const etapa = certo ? 3 : copiou ? 2 : 1;
   $$('.passo').forEach((p) => {
     const n = Number(p.dataset.passo);
@@ -186,14 +189,19 @@ function ligarBotoes() {
   $('[data-acao="copiar"]').onclick = async () => {
     const itens = pendentes().slice(0, POR_LOTE);
     if (!itens.length) return;
-    localStorage.setItem('lote-' + estado.atual, JSON.stringify(itens.map((i) => i.mlb)));
-    $('[data-campo]').value = ''; localStorage.removeItem('colado-' + estado.atual);
+    // os lotes copiados se somam, na ordem: dá para juntar vários no bloco de notas e enviar tudo de uma vez
+    const antes = lote();
+    if (!antes.length) { $('[data-campo]').value = ''; localStorage.removeItem('colado-' + estado.atual); }
+    localStorage.setItem('lote-' + estado.atual, JSON.stringify([...antes, ...itens.map((i) => i.mlb)]));
     const texto = itens.map((i) => i.url).join('\n');
     const copiou = await copiar(texto);
     window.open(GERADOR, '_blank', 'noopener');
-    if (copiou) aviso(`${itens.length} produto(s) copiados. No Gerador: cole (Ctrl+V), clique em Gerar e em Copiar todos.`, 'ok');
+    const juntos = antes.length + itens.length;
+    if (copiou) aviso(antes.length
+      ? `Mais ${itens.length} copiados (${juntos} esperando envio). No Gerador: cole, Gerar e Copiar todos. Pode juntar tudo e enviar de uma vez, na mesma ordem.`
+      : `${itens.length} produto(s) copiados. No Gerador: cole (Ctrl+V), clique em Gerar e em Copiar todos.`, 'ok');
     else aviso('O navegador bloqueou a cópia automática. Clique de novo em "Copiar e abrir o Gerador".', 'erro');
-    atualizarPassos();
+    rotuloCopiar(); atualizarPassos();
   };
 
   $('[data-acao="colar"]').onclick = async () => {
@@ -312,7 +320,8 @@ function rotuloCopiar() {
   else if (!p) b.querySelector('span').textContent = 'Tudo enviado. Amanhã tem fila nova';
   else {
     const feitos = Math.ceil((total - p) / POR_LOTE); const lotes = feitos + Math.ceil(p / POR_LOTE);
-    b.querySelector('span').textContent = `Copiar ${Math.min(POR_LOTE, p)} e abrir o Gerador · lote ${feitos + 1} de ${lotes}`;
+    const esperando = lote().length;
+    b.querySelector('span').textContent = `Copiar ${Math.min(POR_LOTE, p)} e abrir o Gerador · lote ${feitos + 1} de ${lotes}${esperando ? ` · ${esperando} copiados` : ''}`;
   }
 }
 
