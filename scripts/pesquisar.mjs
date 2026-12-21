@@ -78,6 +78,21 @@ export function criarApi({ fetchFn = fetch, clientId, clientSecret, pausa = 120 
   return { entrar, get, stats };
 }
 
+// ── o nome combina com a busca? ─────────────────────────────────────────
+// A lista de mais vendidos é da categoria inteira do Mercado Livre e às vezes traz coisa fora do tema
+// (elástico de costura na categoria de elásticos, fone comum na de headsets). Do mais vendido só entra
+// o que tiver no nome pelo menos metade das palavras da busca.
+const VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'com', 'e', 'em', 'kit']);
+const palavras = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !VAZIAS.has(w)).map((w) => w.replace(/s$/, ''));
+export function combina(titulo, termo) {
+  const busca = [...new Set(palavras(termo))];
+  if (!busca.length) return true;
+  const nome = new Set(palavras(titulo));
+  const achou = busca.filter((w) => nome.has(w)).length;
+  return achou >= Math.ceil(busca.length / 2);
+}
+
 // ── coleta de uma busca ─────────────────────────────────────────────────
 // O que a API libera para uma aplicação como a nossa (testado em 20/12/2026):
 //   ✔ /highlights (mais vendidos da categoria), /products/search (catálogo), /products/{id} (nome, fotos, ficha),
@@ -106,6 +121,7 @@ export async function coletar(api, busca, { maisVendidos = 20, catalogo = 30 } =
   for (const [id, meta] of ids) {
     const p = await api.get(`/products/${id}`);
     if (!p || (p.status && p.status !== 'active')) continue;
+    if (meta.origem === 'mais-vendidos' && !combina(p.name, busca.termo)) continue;
     const bb = p.buy_box_winner; // quase sempre vazio para aplicações; se vier, aproveita
     saida.push({
       mlb: p.id, itemId: (bb && bb.item_id) || null, url: p.permalink || `https://www.mercadolivre.com.br/p/${p.id}`, titulo: p.name,

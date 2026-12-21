@@ -12,7 +12,9 @@
       "capa para",
       "adesivo",
       "manual",
-      "cabo de força"
+      "cabo de força",
+      "costura",
+      "artesanato"
     ],
     "buscas": [
       {
@@ -54,8 +56,8 @@
       {
         "termo": "mini band elastico",
         "categoria": "elasticos",
-        "categoriaML": "MLB271735",
-        "nomeCategoriaML": "Elásticos"
+        "categoriaML": "MLB123100",
+        "nomeCategoriaML": "Extensores e Elásticos"
       },
       {
         "termo": "rolo liberacao miofascial",

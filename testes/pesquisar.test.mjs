@@ -2,7 +2,7 @@
 // (20/12/2026: catálogo e mais vendidos liberados; preço, anúncios e avaliações bloqueados com 403).
 // node testes/pesquisar.test.mjs
 import assert from 'node:assert/strict';
-import { criarApi, coletar, aceitavel, nota, motivo, montarFila } from '../scripts/pesquisar.mjs';
+import { criarApi, coletar, aceitavel, nota, motivo, montarFila, combina } from '../scripts/pesquisar.mjs';
 
 const resp = (status, json) => ({ ok: status < 400, status, json: async () => json });
 const chamadas = [];
@@ -64,4 +64,12 @@ assert.ok(!ids.includes('MLBRUIM'), 'produto que piorou sai');
 assert.ok(!ids.includes('MLBAPROV'), 'aprovado não volta para a fila');
 assert.equal(fila.find((i) => i.mlb === 'MLB100').desde, '2026-12-10', 'mantém a data em que entrou');
 assert.deepEqual(ids, [...fila].sort((a, b) => b.nota - a.nota).map((i) => i.mlb), 'ordenada pela nota');
+// mais vendido fora do tema não entra (casos reais da fila de 20/12/2026)
+for (const [nome, busca, esperado] of [
+  ['Elástico Chato de Embutir para Costura', 'mini band elastico', false], ['Kit Mini Band Elástico Treino 3 Faixas', 'mini band elastico', true],
+  ['Apito Fox 40 Classic Profissional', 'apito de arbitro', true], ['Fone de Ouvido Bluetooth Dapon', 'headset gamer', false],
+  ['Notebook Samsung Galaxy Book4 Intel', 'notebook gamer rtx', false], ['Notebook Gamer Acer Nitro RTX 4050', 'notebook gamer rtx', true],
+  ['Fonte Real Thype 500w Preto Bivolt', 'fonte atx 650w 80 plus', false], ['Fonte Corsair CX650 650W 80 Plus Bronze', 'fonte atx 650w 80 plus', true],
+  ['Rolo Facial De Jade E Gua Sha', 'bola liberacao miofascial', false], ['Cones Chapéu Chinês Half Cone', 'cone chines pratinho demarcatorio', true],
+]) assert.equal(combina(nome, busca), esperado, `${busca} <- ${nome}`);
 console.log(`OK: ${lista.length} candidatos, notas ${n1}/${n20}/${nCat}, fila ${ids.join(', ')}, ${api.stats.chamadas} chamadas`);
