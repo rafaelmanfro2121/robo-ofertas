@@ -6,6 +6,16 @@ const GERADOR = 'https://www.mercadolivre.com.br/afiliados/linkbuilder';
 // O aviso do GitHub abre por um endereço com limite de tamanho: cada envio leva só os códigos curtos
 // dos meli.la (~8 letras). Acima disso, divide em mais de um aviso automaticamente.
 const CODIGOS_POR_AVISO = 600;
+// O Gerador do Mercado Livre aceita no máximo 30 produtos por vez: a página entrega em lotes de 30.
+const POR_LOTE = 30;
+// Produto já enviado some dos próximos lotes; depois de 3 dias volta (se o link não deu certo, ele continua na fila).
+const ENVIADO_VALE = 3 * 24 * 3600 * 1000;
+function enviados() {
+  const e = JSON.parse(localStorage.getItem('enviados-' + estado.atual) || '{}'); const agora = Date.now();
+  for (const k of Object.keys(e)) if (agora - e[k] > ENVIADO_VALE) delete e[k];
+  return e;
+}
+function pendentes() { const e = enviados(); return estado.dados[estado.atual].itens.filter((i) => !e[i.mlb]); }
 
 const ICONES = {
   lumia: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10z"/><path d="M8 12h2l1.2-2.5L13 15l1.2-3H16"/></svg>',
@@ -88,8 +98,7 @@ function claro(hex) {
 function desenharFila() {
   const d = estado.dados[estado.atual];
   $('[data-gerado]').textContent = d.gerado ? `· pesquisa de ${d.gerado.split('-').reverse().join('/')}` : '';
-  $('[data-acao="copiar"] span').textContent = d.itens.length ? `Copiar ${d.itens.length} e abrir o Gerador` : 'Fila vazia';
-  $('[data-acao="copiar"]').disabled = !d.itens.length;
+  rotuloCopiar();
   $('[data-produtos]').innerHTML = d.itens.length
     ? d.itens.map((p, i) => cartao(p, i)).join('')
     : `<div class="vazio">${SEM_PRODUTO}<b>Nada na fila agora</b>O robô pesquisa todos os dias e coloca aqui os produtos que valem a pena.<br>${d.aprovados.length} produto(s) já publicados neste app.</div>`;
@@ -114,13 +123,15 @@ function linksColados() { return [...new Set(($('[data-campo]').value.match(/mel
 
 function atualizarPassos() {
   const copiou = lote().length > 0;
-  const links = linksColados(); const total = lote().length; const certo = copiou && links.length > 0;
+  // os links valem mesmo sem o passo 1 neste navegador (outro aparelho, página recarregada): o robô descobre o produto de cada um
+  const links = linksColados(); const total = lote().length; const certo = links.length > 0;
+  const texto = $('[data-campo]').value.trim();
   const cont = $('[data-contador]');
-  if (!links.length) { cont.textContent = ''; cont.className = 'contador'; }
-  else if (!copiou) { cont.textContent = 'Primeiro faça o passo 1.'; cont.className = 'contador erro'; }
-  else if (links.length >= total) { cont.textContent = `${links.length} links prontos ✓`; cont.className = 'contador ok'; }
+  if (!links.length && texto) { cont.textContent = 'Não achei nenhum link meli.la no que foi colado. No Gerador, clique em "Copiar todos" e cole aqui.'; cont.className = 'contador erro'; }
+  else if (!links.length) { cont.textContent = ''; cont.className = 'contador'; }
+  else if (!copiou || links.length >= total) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓`; cont.className = 'contador ok'; }
   else { cont.textContent = `${links.length} de ${total} links prontos ✓ (${total - links.length === 1 ? 'o outro continua' : `os outros ${total - links.length} continuam`} na fila)`; cont.className = 'contador ok'; }
-  const etapa = !copiou ? 1 : !certo ? 2 : 3;
+  const etapa = certo ? 3 : copiou ? 2 : 1;
   $$('.passo').forEach((p) => {
     const n = Number(p.dataset.passo);
     p.classList.toggle('atual', n === etapa); p.classList.toggle('feito', n < etapa);
@@ -160,7 +171,8 @@ function ligarBotoes() {
   $('[data-campo]').addEventListener('input', () => { localStorage.setItem('colado-' + estado.atual, $('[data-campo]').value); atualizarPassos(); });
 
   $('[data-acao="copiar"]').onclick = async () => {
-    const itens = estado.dados[estado.atual].itens;
+    const itens = pendentes().slice(0, POR_LOTE);
+    if (!itens.length) return;
     localStorage.setItem('lote-' + estado.atual, JSON.stringify(itens.map((i) => i.mlb)));
     $('[data-campo]').value = ''; localStorage.removeItem('colado-' + estado.atual);
     const texto = itens.map((i) => i.url).join('\n');
@@ -183,7 +195,7 @@ function ligarBotoes() {
 
   $('[data-acao="enviar"]').onclick = () => {
     const links = linksColados();
-    if (!lote().length || !links.length) return atualizarPassos();
+    if (!links.length) return atualizarPassos();
     const app = estado.apps[estado.atual];
     const partes = [];
     for (let i = 0; i < links.length; i += CODIGOS_POR_AVISO) partes.push(links.slice(i, i + CODIGOS_POR_AVISO));
@@ -195,11 +207,26 @@ function ligarBotoes() {
     festa();
     aviso(partes.length > 1
       ? `Pronto! Abri ${partes.length} confirmações no GitHub: clique em "Create" em cada uma. O robô confere os ${links.length} links e publica no ${app.nome}.`
-      : `Pronto! Na aba do GitHub, clique em "Create". O robô confere os ${links.length} links e publica no ${app.nome} em poucos minutos.`, 'ok', 9000);
+      : `Pronto! Na aba do GitHub, clique em "Create". O robô confere os ${links.length} links e publica no ${app.nome}.${pendentes().length > lote().length ? ' Depois, clique em Copiar para o próximo lote.' : ''}`, 'ok', 9000);
+    const e = enviados(); for (const m of lote()) e[m] = Date.now(); localStorage.setItem('enviados-' + estado.atual, JSON.stringify(e));
     localStorage.removeItem('lote-' + estado.atual); localStorage.removeItem('colado-' + estado.atual);
     $('[data-campo]').value = '';
+    rotuloCopiar();
     setTimeout(atualizarPassos, 400);
   };
+}
+
+// botão do passo 1: os próximos 30 e em que lote está
+function rotuloCopiar() {
+  const total = estado.dados[estado.atual].itens.length; const p = pendentes().length;
+  const b = $('[data-acao="copiar"]');
+  b.disabled = !p;
+  if (!total) b.querySelector('span').textContent = 'Fila vazia';
+  else if (!p) b.querySelector('span').textContent = 'Tudo enviado. Amanhã tem fila nova';
+  else {
+    const feitos = Math.ceil((total - p) / POR_LOTE); const lotes = feitos + Math.ceil(p / POR_LOTE);
+    b.querySelector('span').textContent = `Copiar ${Math.min(POR_LOTE, p)} e abrir o Gerador · lote ${feitos + 1} de ${lotes}`;
+  }
 }
 
 function chunk(a, n) { const r = []; for (let i = 0; i < a.length; i += n) r.push(a.slice(i, i + n)); return r; }
