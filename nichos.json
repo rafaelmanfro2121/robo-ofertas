@@ -554,14 +554,14 @@
       {
         "termo": "mini band elastico",
         "categoria": "elasticos",
-        "categoriaML": "MLB271735",
-        "nomeCategoriaML": "Elásticos"
+        "categoriaML": "MLB123100",
+        "nomeCategoriaML": "Extensores e Elásticos"
       },
       {
         "termo": "super band elastico",
         "categoria": "elasticos",
-        "categoriaML": "MLB271722",
-        "nomeCategoriaML": "Elásticos de Borracha"
+        "categoriaML": "MLB123100",
+        "nomeCategoriaML": "Extensores e Elásticos"
       },
       {
         "termo": "faixa elastica exercicio",
@@ -703,7 +703,14 @@
       "réplica",
       "seminovo",
       "avaria",
-      "defeito"
+      "defeito",
+      "costura",
+      "artesanato",
+      "oficina",
+      "escritorio",
+      "escritório",
+      "amarrar",
+      "cabelo"
     ],
     "maxFila": 400
   }
