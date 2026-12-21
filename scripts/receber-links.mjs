@@ -23,13 +23,15 @@ const texto = fs.readFileSync(process.argv[2], 'utf8');
 const apps = lerJson('apps.json', {});
 const segmento = (/segmento:\s*([a-z0-9-]+)/i.exec(texto) || [])[1];
 // aceita "https://meli.la/AbC12" e também só o código depois de "codigos:"
+// produtos que o Gerador recusou ("não cumpre com os requisitos do Programa"): a página manda os MLB antes dos códigos
+const recusados = [...new Set(((/recusados:\s*([^\n]*)/i.exec(texto) || [])[1] || '').split(/[\s,]+/).filter((m) => /^MLB\d{6,12}$/.test(m)))];
 const codigos = [...new Set([
   ...[...texto.matchAll(/meli\.la\/([A-Za-z0-9]+)/g)].map((m) => m[1]),
-  ...((/codigos:\s*([\s\S]*)/i.exec(texto) || [])[1] || '').split(/[\s,]+/).filter((c) => /^[A-Za-z0-9]{5,12}$/.test(c)),
+  ...((/codigos:\s*([\s\S]*)/i.exec(texto) || [])[1] || '').split(/[\s,]+/).filter((c) => /^[A-Za-z0-9]{5,12}$/.test(c) && !/^MLB\d+$/.test(c)),
 ])];
 
 if (!segmento || !apps[segmento]) { relatorio.push(`❌ Segmento desconhecido: \`${segmento || '(nenhum)'}\`. Envie pela página do robô.`); fim(1); }
-if (!codigos.length) { relatorio.push('❌ Não achei nenhum link meli.la no aviso.'); fim(1); }
+if (!codigos.length && !recusados.length) { relatorio.push('❌ Não achei nenhum link meli.la no aviso.'); fim(1); }
 
 const decod = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").trim();
 function precoDe(bloco) {
@@ -78,6 +80,18 @@ export async function lerLink(codigo) {
 const fila = lerJson(`fila/${segmento}.json`, { gerado: null, itens: [] });
 const aprovados = lerJson(`aprovados/${segmento}.json`, []);
 const nome = apps[segmento].nome;
+
+// recusados pelo Gerador: saem da fila e entram na lista que a pesquisa diária nunca mais traz
+let tirados = 0;
+if (recusados.length) {
+  const lista = new Set(lerJson(`recusados/${segmento}.json`, []));
+  for (const m of recusados) lista.add(m);
+  fs.mkdirSync(path.join(RAIZ, 'recusados'), { recursive: true });
+  gravarJson(`recusados/${segmento}.json`, [...lista].sort());
+  const antes = fila.itens.length;
+  fila.itens = fila.itens.filter((i) => !recusados.includes(i.mlb));
+  tirados = antes - fila.itens.length;
+}
 const ok = []; const falhas = [];
 
 for (const codigo of codigos) {
@@ -106,9 +120,12 @@ for (const codigo of codigos) {
 
 gravarJson(`aprovados/${segmento}.json`, aprovados);
 gravarJson(`fila/${segmento}.json`, fila);
-relatorio.push(`## ${ok.length ? '✅' : '⚠️'} ${nome}: ${ok.length} de ${codigos.length} link(s) conferido(s) e aprovado(s)`, '');
-relatorio.push(ok.length
+relatorio.push(codigos.length
+  ? `## ${ok.length ? '✅' : '⚠️'} ${nome}: ${ok.length} de ${codigos.length} link(s) conferido(s) e aprovado(s)`
+  : `## ✅ ${nome}: ${recusados.length} produto(s) recusado(s) pelo Mercado Livre saíram da fila`, '');
+if (codigos.length) relatorio.push(ok.length
   ? `Cada aprovado abriu exatamente um produto da fila. Eles entram no ${nome} na próxima rodada do robô do app.`
   : 'Nenhum link foi aprovado.');
+if (recusados.length && codigos.length) relatorio.push('', `${recusados.length} produto(s) que o Mercado Livre não aceita no programa de afiliados saíram da fila e não voltam mais.`);
 if (falhas.length) relatorio.push('', `**Não aprovados (${falhas.length}):**`, ...falhas.slice(0, 60), falhas.length > 60 ? `- … e mais ${falhas.length - 60}` : '');
-fim(ok.length || !falhas.length ? 0 : 1);
+fim(ok.length || !falhas.length || !codigos.length ? 0 : 1);

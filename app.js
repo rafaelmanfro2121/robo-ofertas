@@ -121,15 +121,28 @@ function lote() { return JSON.parse(localStorage.getItem('lote-' + estado.atual)
 // códigos curtos dos links colados, sem repetidos (a ordem não importa: o robô descobre o produto de cada um)
 function linksColados() { return [...new Set(($('[data-campo]').value.match(/meli\.la\/([A-Za-z0-9]+)/g) || []).map((l) => l.split('/')[1]))]; }
 
+// O Gerador responde uma linha por produto, na mesma ordem do lote: o link, ou o aviso de que o
+// produto não entra no programa. Com o lote deste navegador dá para saber quais foram recusados.
+const RECUSA = /n[ãa]o cumpre com os requisitos/i;
+function recusadosColados() {
+  const l = lote(); if (!l.length) return [];
+  const linhas = $('[data-campo]').value.split(/\r?\n/).map((x) => x.trim()).filter((x) => /meli\.la\//.test(x) || RECUSA.test(x));
+  if (linhas.length !== l.length) return [];
+  return l.filter((_, i) => RECUSA.test(linhas[i]));
+}
+
 function atualizarPassos() {
   const copiou = lote().length > 0;
   // os links valem mesmo sem o passo 1 neste navegador (outro aparelho, página recarregada): o robô descobre o produto de cada um
-  const links = linksColados(); const total = lote().length; const certo = links.length > 0;
+  const links = linksColados(); const total = lote().length; const recusados = recusadosColados(); const certo = links.length > 0 || recusados.length > 0;
   const texto = $('[data-campo]').value.trim();
   const cont = $('[data-contador]');
-  if (!links.length && texto) { cont.textContent = 'Não achei nenhum link meli.la no que foi colado. No Gerador, clique em "Copiar todos" e cole aqui.'; cont.className = 'contador erro'; }
+  const fora = recusados.length ? ` · ${recusados.length} o Mercado Livre não aceita no programa: saem da fila` : '';
+  if (!links.length && recusados.length) { cont.textContent = `Nenhum link: os ${recusados.length} produtos deste lote o Mercado Livre não aceita no programa. Envie para tirá-los da fila.`; cont.className = 'contador ok'; }
+  else if (!links.length && texto) { cont.textContent = 'Não achei nenhum link meli.la no que foi colado. No Gerador, clique em "Copiar todos" e cole aqui.'; cont.className = 'contador erro'; }
   else if (!links.length) { cont.textContent = ''; cont.className = 'contador'; }
-  else if (!copiou || links.length >= total) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓`; cont.className = 'contador ok'; }
+  else if (!copiou || links.length >= total) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓${fora}`; cont.className = 'contador ok'; }
+  else if (recusados.length) { cont.textContent = `${links.length} link${links.length > 1 ? 's' : ''} pronto${links.length > 1 ? 's' : ''} ✓${fora}`; cont.className = 'contador ok'; }
   else { cont.textContent = `${links.length} de ${total} links prontos ✓ (${total - links.length === 1 ? 'o outro continua' : `os outros ${total - links.length} continuam`} na fila)`; cont.className = 'contador ok'; }
   const etapa = certo ? 3 : copiou ? 2 : 1;
   $$('.passo').forEach((p) => {
@@ -194,15 +207,16 @@ function ligarBotoes() {
   };
 
   $('[data-acao="enviar"]').onclick = async () => {
-    const links = linksColados();
-    if (!links.length) return atualizarPassos();
+    const links = linksColados(); const recusados = recusadosColados();
+    if (!links.length && !recusados.length) return atualizarPassos();
     const botao = $('[data-acao="enviar"]');
     const app = estado.apps[estado.atual];
     const partes = [];
     for (let i = 0; i < links.length; i += CODIGOS_POR_AVISO) partes.push(links.slice(i, i + CODIGOS_POR_AVISO));
+    if (!partes.length) partes.push([]);
     const avisos = partes.map((p, n) => ({
       title: 'links: ' + app.nome + (partes.length > 1 ? ` (${n + 1}/${partes.length})` : ''),
-      body: ['<!-- robo-ofertas -->', `segmento: ${estado.atual}`, 'codigos:', ...chunk(p, 12).map((l) => l.join(' '))].join('\n'),
+      body: ['<!-- robo-ofertas -->', `segmento: ${estado.atual}`, ...(n === 0 && recusados.length ? ['recusados: ' + recusados.join(' ')] : []), 'codigos:', ...chunk(p, 12).map((l) => l.join(' '))].join('\n'),
     }));
     const proximo = pendentes().length > lote().length ? ' Pode clicar em Copiar para o próximo lote.' : '';
     let direto = false; let falhou = false;
@@ -213,7 +227,7 @@ function ligarBotoes() {
         for (const a of avisos) criados.push(await criarAviso(a));
         direto = true;
         festa();
-        aviso(`Enviado! O robô está conferindo ${links.length === 1 ? 'o link' : `os ${links.length} links`} do ${app.nome}.${proximo}`, 'ok', 9000);
+        aviso(`Enviado! ${links.length ? `O robô está conferindo ${links.length === 1 ? 'o link' : `os ${links.length} links`} do ${app.nome}.` : `Os ${recusados.length} recusados saem da fila do ${app.nome}.`}${proximo}`, 'ok', 9000);
         criados.forEach(acompanhar);
       } catch (e) {
         falhou = true;

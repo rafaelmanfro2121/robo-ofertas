@@ -39,10 +39,10 @@ jobs:
           TITULO: ${{ github.event.issue.title }}
         run: |
           rm -f aviso.txt
-          if git diff --quiet -- aprovados fila; then echo "Nada mudou."; exit 0; fi
+          if git diff --quiet -- aprovados fila && [ -z "$(git status --porcelain -- recusados)" ]; then echo "Nada mudou."; exit 0; fi
           git config user.name "robo-ofertas"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add aprovados fila
+          git add aprovados fila recusados
           git commit -m "Links aprovados: $TITULO"
           git pull --rebase
           git push

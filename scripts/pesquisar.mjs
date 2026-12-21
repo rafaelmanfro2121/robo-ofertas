@@ -199,7 +199,7 @@ async function principal() {
       console.log(`  ${id} / ${b.termo}: ${lista.length} lidos`);
     }
     const filaAtual = (lerJson(`fila/${id}.json`, { itens: [] }).itens) || [];
-    const itens = montarFila({ filaAtual, novos, aprovados: lerJson(`aprovados/${id}.json`, []), maxFila: n.maxFila || 400 });
+    const itens = montarFila({ filaAtual, novos, aprovados: [...lerJson(`aprovados/${id}.json`, []), ...lerJson(`recusados/${id}.json`, []).map((mlb) => ({ mlb }))], maxFila: n.maxFila || 400 });
     gravarJson(`fila/${id}.json`, { gerado: hoje(), itens });
     status.porApp[id] = { candidatos: novos.length, fila: itens.length, quando: new Date().toISOString() };
     console.log(`${apps[id].nome}: ${novos.length} candidatos bons, fila com ${itens.length}`);
