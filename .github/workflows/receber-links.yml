@@ -2,9 +2,19 @@ name: Receber links de afiliado
 
 # Disparado pelo aviso que a página do robô abre ("links: <app>").
 # Só aceita avisos do dono do repositório.
+#
+# CADA RODADA ATENDE TODOS OS AVISOS ABERTOS, do mais antigo ao mais novo.
+# Quando vários avisos chegam juntos, o GitHub deixa só uma rodada esperando e
+# cancela as outras; como a que sobra atende todos, nenhum envio se perde.
+# Ela parte sempre da versão mais nova do robô (não da do momento do aviso) e
+# só responde e fecha o aviso depois que o resultado foi salvo. Se o salvamento
+# esbarrar na pesquisa diária, refaz tudo a partir da versão nova (link já
+# aprovado é pulado, então refazer não duplica nada).
+
 on:
   issues:
-    types: [opened]
+    types: [opened, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,42 +26,62 @@ concurrency:
 
 jobs:
   receber:
-    if: startsWith(github.event.issue.title, 'links:') && github.event.issue.user.login == github.repository_owner
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, 'links:') && github.event.issue.user.login == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Conferir cada link e aprovar
-        id: conferir
+      - name: Conferir os links de todos os avisos abertos
         env:
-          CORPO: ${{ github.event.issue.body }}
+          GH_TOKEN: ${{ github.token }}
+          DONO: ${{ github.repository_owner }}
         run: |
-          printf '%s' "$CORPO" > aviso.txt
-          node scripts/receber-links.mjs aviso.txt || echo "falhou=sim" >> "$GITHUB_OUTPUT"
-
-      - name: Salvar
-        env:
-          TITULO: ${{ github.event.issue.title }}
-        run: |
-          rm -f aviso.txt
-          if git diff --quiet -- aprovados fila && [ -z "$(git status --porcelain -- recusados)" ]; then echo "Nada mudou."; exit 0; fi
           git config user.name "robo-ofertas"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add aprovados fila recusados
-          git commit -m "Links aprovados: $TITULO"
-          git pull --rebase
-          git push
+          mkdir -p ../respostas
+          for tentativa in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            rm -f ../respostas/*
+            gh issue list --repo "$GITHUB_REPOSITORY" --state open --author "$DONO" --limit 200 \
+              --json number,title --jq '.[] | select(.title | startswith("links:")) | .number' | sort -n > ../avisos.txt
+            echo "Avisos abertos: $(wc -l < ../avisos.txt)"
+            [ -s ../avisos.txt ] || exit 0
+            while read -r n; do
+              gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json body --jq .body > ../aviso.txt
+              rm -f relatorio.md
+              node scripts/receber-links.mjs ../aviso.txt || true
+              [ -f relatorio.md ] || echo "❌ O robô não conseguiu ler este aviso. Envie de novo pela página." > relatorio.md
+              mv relatorio.md "../respostas/$n.md"
+              echo "Aviso $n: $(head -n 1 "../respostas/$n.md")"
+            done < ../avisos.txt
+            if git diff --quiet -- aprovados fila && [ -z "$(git status --porcelain -- recusados)" ]; then
+              echo "Nada para salvar."; break
+            fi
+            git add aprovados fila recusados
+            git commit -q -m "Links aprovados: $(wc -l < ../avisos.txt) aviso(s)"
+            if git push -q origin HEAD:main; then echo "Salvo."; break; fi
+            echo "::warning::A pesquisa diária salvou ao mesmo tempo. Refazendo a partir da versão nova (tentativa $tentativa)."
+            rm -f ../respostas/*
+            sleep 20
+          done
 
-      - name: Responder no aviso
+      # Só responde o que foi salvo: aviso sem resposta continua aberto para a próxima rodada.
+      - name: Responder e fechar os avisos
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [ -f relatorio.md ] || echo "❌ O robô não conseguiu ler este aviso. Envie de novo pela página." > relatorio.md
-          gh issue comment ${{ github.event.issue.number }} --repo "${{ github.repository }}" --body-file relatorio.md
-          gh issue close ${{ github.event.issue.number }} --repo "${{ github.repository }}"
+          shopt -s nullglob
+          for f in ../respostas/*.md; do
+            n=$(basename "$f" .md)
+            gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body-file "$f"
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY"
+          done
