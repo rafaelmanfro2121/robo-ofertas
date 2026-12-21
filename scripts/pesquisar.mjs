@@ -92,6 +92,15 @@ export function combina(titulo, termo) {
   const achou = busca.filter((w) => nome.has(w)).length;
   return achou >= Math.ceil(busca.length / 2);
 }
+// Para mais vendido de categoria VIZINHA (não a da própria busca) o critério é mais duro: todas as palavras.
+// Medido em 21/12/2026: com metade das palavras entrava luva descartável por "luva academia" e cabo de rede
+// por "cabo displayport"; com todas, só fica o que é da busca.
+export function combinaTudo(titulo, termo) {
+  const busca = [...new Set(palavras(termo))];
+  if (!busca.length) return false;
+  const nome = new Set(palavras(titulo));
+  return busca.every((w) => nome.has(w));
+}
 
 // ── coleta de uma busca ─────────────────────────────────────────────────
 // O que a API libera para uma aplicação como a nossa (testado em 20/12/2026):
@@ -100,37 +109,57 @@ export function combina(titulo, termo) {
 //   ✘ preço e anúncios (/items, /products/{id}/items, /sites/MLB/search, /reviews): 403 para qualquer aplicação.
 // Por isso a pesquisa escolhe O PRODUTO (mais vendido, do tipo certo, ativo, com foto); o PREÇO vem do link meli.la
 // na aprovação (receber-links.mjs) e, depois, todo dia pelo robô de preços de cada app.
-export async function coletar(api, busca, { maisVendidos = 20, catalogo = 30 } = {}) {
-  const ids = new Map(); // id -> { origem, posicao }
-  const destaque = await api.get(`/highlights/MLB/category/${busca.categoriaML}`);
-  for (const c of (destaque && destaque.content) || []) {
-    if (c.type !== 'PRODUCT') continue; // ITEM e USER_PRODUCT só abrem com acesso de vendedor
-    if ([...ids.values()].filter((v) => v.origem === 'mais-vendidos').length >= maisVendidos) break;
-    ids.set(c.id, { origem: 'mais-vendidos', posicao: c.position || null });
-  }
-  // tipo da busca (ex.: "mouse gamer" → MLB-COMPUTER_MICE): o que vier de outro tipo no catálogo é descartado
-  const dominios = new Set((((await api.get(`/sites/MLB/domain_discovery/search?q=${encodeURIComponent(busca.termo)}`)) || []).slice(0, 2)).map((d) => d.domain_id));
-  const cat = await api.get(`/products/search?status=active&site_id=MLB&q=${encodeURIComponent(busca.termo)}&limit=${catalogo}`);
-  for (const c of (cat && cat.results) || []) {
-    if (ids.has(c.id)) continue;
-    if (dominios.size && c.domain_id && !dominios.has(c.domain_id)) continue;
-    ids.set(c.id, { origem: 'catalogo', posicao: null });
-  }
+// Medido em 21/12/2026 com os links aprovados: dos MAIS VENDIDOS, quase todos o Gerador aceita no programa de
+// afiliados (671 aprovados); dos que vinham só da busca no catálogo, quase nenhum (51, e a maior parte recusada).
+// Por isso a fila é feita só de mais vendidos: os da categoria de cada busca e, para render mais, os das
+// categorias vizinhas (irmãs e as de cima), que só entram se o nome tiver todas as palavras de alguma busca.
+function produtoDaApi(p, meta) {
+  const bb = p.buy_box_winner; // quase sempre vazio para aplicações; se vier, aproveita
+  return {
+    mlb: p.id, itemId: (bb && bb.item_id) || null, url: p.permalink || `https://www.mercadolivre.com.br/p/${p.id}`, titulo: p.name,
+    preco: (bb && bb.price) || null, precoDe: (bb && bb.original_price) || null,
+    imagem: (p.pictures && p.pictures[0] && (p.pictures[0].secure_url || p.pictures[0].url)) || null,
+    freteGratis: !!(bb && bb.shipping && bb.shipping.free_shipping), lojaOficial: !!(bb && bb.official_store_id),
+    novo: true, ativo: true, origem: 'mais-vendidos', fonte: meta.fonte, posicao: meta.posicao,
+    resumoCatalogo: (p.short_description && p.short_description.content) || null,
+  };
+}
 
-  const saida = [];
-  for (const [id, meta] of ids) {
-    const p = await api.get(`/products/${id}`);
-    if (!p || (p.status && p.status !== 'active')) continue;
-    if (meta.origem === 'mais-vendidos' && !combina(p.name, busca.termo)) continue;
-    const bb = p.buy_box_winner; // quase sempre vazio para aplicações; se vier, aproveita
-    saida.push({
-      mlb: p.id, itemId: (bb && bb.item_id) || null, url: p.permalink || `https://www.mercadolivre.com.br/p/${p.id}`, titulo: p.name,
-      preco: (bb && bb.price) || null, precoDe: (bb && bb.original_price) || null,
-      imagem: (p.pictures && p.pictures[0] && (p.pictures[0].secure_url || p.pictures[0].url)) || null,
-      freteGratis: !!(bb && bb.shipping && bb.shipping.free_shipping), lojaOficial: !!(bb && bb.official_store_id),
-      novo: true, ativo: true, origem: meta.origem, posicao: meta.posicao,
-      resumoCatalogo: (p.short_description && p.short_description.content) || null,
-    });
+export async function coletarApp(api, buscas, { conhecidos = new Set(), aoLer = () => {} } = {}) {
+  // categorias: as das buscas (próprias) e, de cada uma, a de cima, as irmãs e a de dois níveis acima
+  const fontes = new Map();
+  for (const b of buscas) fontes.set(b.categoriaML, 'propria');
+  const vistas = new Set();
+  for (const b of buscas) {
+    if (vistas.has(b.categoriaML)) continue; vistas.add(b.categoriaML);
+    const c = await api.get(`/categories/${b.categoriaML}`); const cam = (c && c.path_from_root) || [];
+    const pai = cam[cam.length - 2]; const avo = cam[cam.length - 3];
+    if (pai) {
+      if (!fontes.has(pai.id)) fontes.set(pai.id, 'vizinha');
+      const cp = await api.get(`/categories/${pai.id}`);
+      for (const k of (cp && cp.children_categories) || []) if (!fontes.has(k.id)) fontes.set(k.id, 'vizinha');
+    }
+    if (avo && !fontes.has(avo.id)) fontes.set(avo.id, 'vizinha');
+  }
+  const saida = []; const abertos = new Set();
+  for (const [cat, fonte] of fontes) {
+    const h = await api.get(`/highlights/MLB/category/${cat}`);
+    let lidos = 0;
+    for (const c of (h && h.content) || []) {
+      if (c.type !== 'PRODUCT') continue; // ITEM e USER_PRODUCT só abrem com acesso de vendedor
+      if (abertos.has(c.id) || conhecidos.has(c.id)) continue;
+      abertos.add(c.id);
+      const p = await api.get(`/products/${c.id}`);
+      if (!p || !p.name || (p.status && p.status !== 'active')) continue;
+      // de qual busca é: na categoria própria, metade das palavras (como sempre foi); na vizinha, todas
+      const b = fonte === 'propria'
+        ? buscas.find((x) => x.categoriaML === cat && combina(p.name, x.termo))
+        : buscas.find((x) => combinaTudo(p.name, x.termo));
+      if (!b) continue;
+      saida.push({ produto: produtoDaApi(p, { fonte, posicao: c.position || null }), busca: b });
+      lidos++;
+    }
+    aoLer(cat, fonte, lidos);
   }
   return saida;
 }
@@ -152,7 +181,8 @@ export function montarFila({ filaAtual, novos, aprovados, maxFila }) {
   const jaAprovado = new Set(aprovados.flatMap((a) => [a.mlb, a.itemId].filter(Boolean)));
   const porMlb = new Map();
   // quem já estava na fila continua (com os dados de hoje, se apareceu de novo)
-  for (const i of filaAtual) if (!jaAprovado.has(i.mlb)) porMlb.set(i.mlb, i);
+  // quem veio só da busca no catálogo sai: o Gerador recusa quase todos no programa (medido em 21/12/2026)
+  for (const i of filaAtual) if (!jaAprovado.has(i.mlb) && i.origem !== 'catalogo') porMlb.set(i.mlb, i);
   for (const n of novos) {
     if (jaAprovado.has(n.mlb) || (n.itemId && jaAprovado.has(n.itemId))) continue;
     const antes = porMlb.get(n.mlb);
@@ -186,20 +216,20 @@ async function principal() {
     if (soApp && id !== soApp) continue;
     const n = nichos[id]; if (!n) continue;
     const novos = [];
-    for (const b of n.buscas.slice(0, limite)) {
-      let lista = [];
-      try { lista = await coletar(api, b); } catch (e) { console.log(`  ${id} / ${b.termo}: ${e.message}`); }
-      for (const p of lista) {
-        if (!aceitavel(p, n.proibidas || [])) continue;
-        p.categoria = b.categoria; p.busca = b.termo; p.categoriaML = b.categoriaML; p.nomeCategoriaML = b.nomeCategoriaML || null;
-        p.nota = nota(p, comissoes[b.categoriaML]);
-        p.motivo = motivo(p);
-        novos.push(p);
-      }
-      console.log(`  ${id} / ${b.termo}: ${lista.length} lidos`);
+    const aprovadosApp = lerJson(`aprovados/${id}.json`, []); const recusadosApp = lerJson(`recusados/${id}.json`, []);
+    const conhecidos = new Set([...aprovadosApp.map((a) => a.mlb), ...recusadosApp]);
+    let lista = [];
+    try { lista = await coletarApp(api, n.buscas.slice(0, limite), { conhecidos, aoLer: (cat, fonte, k) => k && console.log(`  ${id} / ${cat} (${fonte}): ${k}`) }); }
+    catch (e) { console.log(`  ${id}: ${e.message}`); }
+    for (const { produto: p, busca: b } of lista) {
+      if (!aceitavel(p, n.proibidas || [])) continue;
+      p.categoria = b.categoria; p.busca = b.termo; p.categoriaML = b.categoriaML; p.nomeCategoriaML = b.nomeCategoriaML || null;
+      p.nota = nota(p, comissoes[b.categoriaML]);
+      p.motivo = motivo(p);
+      novos.push(p);
     }
     const filaAtual = (lerJson(`fila/${id}.json`, { itens: [] }).itens) || [];
-    const itens = montarFila({ filaAtual, novos, aprovados: [...lerJson(`aprovados/${id}.json`, []), ...lerJson(`recusados/${id}.json`, []).map((mlb) => ({ mlb }))], maxFila: n.maxFila || 400 });
+    const itens = montarFila({ filaAtual, novos, aprovados: [...aprovadosApp, ...recusadosApp.map((mlb) => ({ mlb }))], maxFila: n.maxFila || 400 });
     gravarJson(`fila/${id}.json`, { gerado: hoje(), itens });
     status.porApp[id] = { candidatos: novos.length, fila: itens.length, quando: new Date().toISOString() };
     console.log(`${apps[id].nome}: ${novos.length} candidatos bons, fila com ${itens.length}`);
