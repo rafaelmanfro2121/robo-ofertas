@@ -10,6 +10,7 @@ const CODIGOS_POR_AVISO = 600;
 const ICONES = {
   lumia: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10z"/><path d="M8 12h2l1.2-2.5L13 15l1.2-3H16"/></svg>',
   trupace: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a4 4 0 0 1 8 0"/><path d="M12 9l1.5-2"/></svg>',
+  baseforte: '<svg viewBox="0 0 24 24"><path d="M12 3l6 16H6z"/><path d="M8.2 13h7.6M9.7 9h4.6"/><path d="M3 21h18"/></svg>',
   pulsar: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>',
 };
 const SEM_PRODUTO = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="27" cy="27" r="15"/><path d="M38 38l14 14"/><path d="M21 27h12M27 21v12" opacity=".5"/></svg>';

@@ -506,5 +506,205 @@
         "nomeCategoriaML": "Notebooks"
       }
     ]
+  },
+  "baseforte": {
+    "buscas": [
+      {
+        "termo": "cone de treinamento futebol",
+        "categoria": "agilidade",
+        "categoriaML": "MLB180315",
+        "nomeCategoriaML": "Cone"
+      },
+      {
+        "termo": "cone chines pratinho demarcatorio",
+        "categoria": "agilidade",
+        "categoriaML": "MLB180315",
+        "nomeCategoriaML": "Cone"
+      },
+      {
+        "termo": "escada de agilidade",
+        "categoria": "agilidade",
+        "categoriaML": "MLB123028",
+        "nomeCategoriaML": "Escadas de Agilidade"
+      },
+      {
+        "termo": "kit agilidade futebol",
+        "categoria": "agilidade",
+        "categoriaML": "MLB123028",
+        "nomeCategoriaML": "Escadas de Agilidade"
+      },
+      {
+        "termo": "mini barreira de salto treino",
+        "categoria": "agilidade",
+        "categoriaML": "MLB270869",
+        "nomeCategoriaML": "Barreiras de Treinamento"
+      },
+      {
+        "termo": "cone com furo barreira",
+        "categoria": "agilidade",
+        "categoriaML": "MLB270869",
+        "nomeCategoriaML": "Barreiras de Treinamento"
+      },
+      {
+        "termo": "estaca slalom treino",
+        "categoria": "agilidade",
+        "categoriaML": "MLB429050",
+        "nomeCategoriaML": "Estacas de Treinamento"
+      },
+      {
+        "termo": "mini band elastico",
+        "categoria": "elasticos",
+        "categoriaML": "MLB271735",
+        "nomeCategoriaML": "Elásticos"
+      },
+      {
+        "termo": "super band elastico",
+        "categoria": "elasticos",
+        "categoriaML": "MLB271722",
+        "nomeCategoriaML": "Elásticos de Borracha"
+      },
+      {
+        "termo": "faixa elastica exercicio",
+        "categoria": "elasticos",
+        "categoriaML": "MLB123100",
+        "nomeCategoriaML": "Extensores e Elásticos"
+      },
+      {
+        "termo": "elastico de tracao corrida",
+        "categoria": "elasticos",
+        "categoriaML": "MLB123100",
+        "nomeCategoriaML": "Extensores e Elásticos"
+      },
+      {
+        "termo": "bola suica pilates",
+        "categoria": "core-e-chao",
+        "categoriaML": "MLB123037",
+        "nomeCategoriaML": "Bolas"
+      },
+      {
+        "termo": "colchonete ginastica",
+        "categoria": "core-e-chao",
+        "categoriaML": "MLB438945",
+        "nomeCategoriaML": "Tapetes e Colchonetes"
+      },
+      {
+        "termo": "medicine ball bola peso",
+        "categoria": "core-e-chao",
+        "categoriaML": "MLB123036",
+        "nomeCategoriaML": "Medicine Balls"
+      },
+      {
+        "termo": "bosu meia bola",
+        "categoria": "core-e-chao",
+        "categoriaML": "MLB123031",
+        "nomeCategoriaML": "Pranchas de Equilíbrio"
+      },
+      {
+        "termo": "step aerobico",
+        "categoria": "peso-do-corpo",
+        "categoriaML": "MLB67487",
+        "nomeCategoriaML": "Steps"
+      },
+      {
+        "termo": "caixa pliometrica",
+        "categoria": "peso-do-corpo",
+        "categoriaML": "MLB198288",
+        "nomeCategoriaML": "Caixas de Saltos"
+      },
+      {
+        "termo": "barra fixa de porta",
+        "categoria": "peso-do-corpo",
+        "categoriaML": "MLB429304",
+        "nomeCategoriaML": "Barras para Paredes e Portas"
+      },
+      {
+        "termo": "bola de futebol campo",
+        "categoria": "bolas-de-jogo",
+        "categoriaML": "MLB6852",
+        "nomeCategoriaML": "Bolas"
+      },
+      {
+        "termo": "bola de futsal",
+        "categoria": "bolas-de-jogo",
+        "categoriaML": "MLB6852",
+        "nomeCategoriaML": "Bolas"
+      },
+      {
+        "termo": "bola de futebol society",
+        "categoria": "bolas-de-jogo",
+        "categoriaML": "MLB6852",
+        "nomeCategoriaML": "Bolas"
+      },
+      {
+        "termo": "bola de futebol infantil",
+        "categoria": "bolas-de-jogo",
+        "categoriaML": "MLB6852",
+        "nomeCategoriaML": "Bolas"
+      },
+      {
+        "termo": "corda de pular",
+        "categoria": "cardio-e-recuperacao",
+        "categoriaML": "MLB123030",
+        "nomeCategoriaML": "Cordas de Pular"
+      },
+      {
+        "termo": "rolo de espuma miofascial",
+        "categoria": "cardio-e-recuperacao",
+        "categoriaML": "MLB198238",
+        "nomeCategoriaML": "Foam Roller"
+      },
+      {
+        "termo": "bolsa de gelo gel",
+        "categoria": "cardio-e-recuperacao",
+        "categoriaML": "MLB417136",
+        "nomeCategoriaML": "Géis Refrigerantes"
+      },
+      {
+        "termo": "pistola massageadora",
+        "categoria": "cardio-e-recuperacao",
+        "categoriaML": "MLB180327",
+        "nomeCategoriaML": "Massageadores Elétricos"
+      },
+      {
+        "termo": "colete de treino futebol",
+        "categoria": "treino-de-campo",
+        "categoriaML": "MLB67809",
+        "nomeCategoriaML": "Coletes de Treinamento"
+      },
+      {
+        "termo": "mini trave gol dobravel",
+        "categoria": "treino-de-campo",
+        "categoriaML": "MLB454740",
+        "nomeCategoriaML": "Gols de Futebol"
+      },
+      {
+        "termo": "rede de gol futebol",
+        "categoria": "treino-de-campo",
+        "categoriaML": "MLB180313",
+        "nomeCategoriaML": "Redes de Gols"
+      },
+      {
+        "termo": "apito de arbitro",
+        "categoria": "treino-de-campo",
+        "categoriaML": "MLB180306",
+        "nomeCategoriaML": "Apito"
+      },
+      {
+        "termo": "prancheta tatica futebol",
+        "categoria": "treino-de-campo",
+        "categoriaML": "MLB277466",
+        "nomeCategoriaML": "Quadros Táticos"
+      }
+    ],
+    "proibidas": [
+      "usado",
+      "recondicionado",
+      "replica",
+      "réplica",
+      "seminovo",
+      "avaria",
+      "defeito"
+    ],
+    "maxFila": 400
   }
 }

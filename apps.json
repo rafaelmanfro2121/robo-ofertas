@@ -16,5 +16,11 @@
     "descricao": "PC gamer: peças e periféricos",
     "repo": "rafaelmanfro2121/pulsar",
     "cor": "#d4ff3a"
+  },
+  "baseforte": {
+    "nome": "Base Forte",
+    "descricao": "Futebol de base: treino, agilidade e material de campo",
+    "repo": "rafaelmanfro2121/weave-my-code",
+    "cor": "#f58220"
   }
 }
