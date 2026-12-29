@@ -2,32 +2,32 @@
   "ml": {
     "conectado": true,
     "mensagem": "Conectado",
-    "quando": "2026-12-28T20:57:34.385Z",
-    "chamadas": 3453,
+    "quando": "2026-12-29T18:07:17.688Z",
+    "chamadas": 3497,
     "errosApi": {
       "404 /highlights/MLB/category/{id}": 121
     }
   },
   "porApp": {
     "lumia": {
-      "candidatos": 49,
-      "fila": 68,
-      "quando": "2026-12-28T20:50:39.217Z"
+      "candidatos": 55,
+      "fila": 77,
+      "quando": "2026-12-29T17:59:30.335Z"
     },
     "trupace": {
-      "candidatos": 4,
-      "fila": 4,
-      "quando": "2026-12-28T20:54:21.623Z"
+      "candidatos": 6,
+      "fila": 7,
+      "quando": "2026-12-29T18:03:42.903Z"
     },
     "pulsar": {
-      "candidatos": 9,
-      "fila": 9,
-      "quando": "2026-12-28T20:56:21.952Z"
+      "candidatos": 15,
+      "fila": 21,
+      "quando": "2026-12-29T18:05:57.238Z"
     },
     "baseforte": {
-      "candidatos": 4,
-      "fila": 4,
-      "quando": "2026-12-28T20:57:34.385Z"
+      "candidatos": 9,
+      "fila": 10,
+      "quando": "2026-12-29T18:07:17.688Z"
     }
   }
 }
